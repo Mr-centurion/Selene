@@ -12,7 +12,7 @@ describe("CLI scan command", () => {
       logs.push(String(msg ?? ""));
     });
 
-    const code = runCli(["scan", "fixtures/claude-desktop.json"]);
+    const code = runCli(["scan", "fixtures/claude-desktop/claude_desktop_config.json"]);
     const out = logs.join("\n");
 
     expect(code).toBe(0);
@@ -27,7 +27,7 @@ describe("CLI scan command", () => {
       logs.push(String(msg ?? ""));
     });
 
-    const code = runCli(["scan", "fixtures/vscode.json", "--json"]);
+    const code = runCli(["scan", "fixtures/vscode/.vscode/mcp.json", "--json"]);
     expect(code).toBe(0);
 
     const parsed = JSON.parse(logs.join("\n")) as {

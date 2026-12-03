@@ -9,7 +9,7 @@ Local, deterministic security scanner for Model Context Protocol (MCP) configura
 ```bash
 pnpm install
 pnpm build
-node dist/cli.js scan fixtures/claude-desktop.json
+node dist/cli.js scan fixtures/claude-desktop/claude_desktop_config.json
 ```
 
 ## License

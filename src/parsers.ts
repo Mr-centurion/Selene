@@ -218,20 +218,14 @@ export function detectClientByPath(sourcePath: string): ClientKind | undefined {
   const dirs = segments.slice(0, -1);
 
   // 1. Exact client-specific filenames (most specific; immune to parent folder names).
-  if (base === "claude_desktop_config.json" || base === "claude-desktop.json") {
+  if (base === "claude_desktop_config.json") {
     return "claude-desktop";
   }
-  if (base === ".mcp.json" || base === ".claude.json" || base === "claude-code.json") {
+  if (base === ".mcp.json" || base === ".claude.json") {
     return "claude-code";
   }
-  if (base === "mcp_config.json" || base === "windsurf.json") {
+  if (base === "mcp_config.json") {
     return "windsurf";
-  }
-  if (base === "cursor.json") {
-    return "cursor";
-  }
-  if (base === "vscode.json") {
-    return "vscode";
   }
 
   // 2. Exact client directory segments, checked innermost-first.
@@ -240,7 +234,6 @@ export function detectClientByPath(sourcePath: string): ClientKind | undefined {
     if (dir === ".vscode") return "vscode";
     if (dir === ".cursor") return "cursor";
     if (dir === ".codeium" || dir === "windsurf") return "windsurf";
-    if (dir === "claude") return "claude-desktop";
   }
 
   return undefined;

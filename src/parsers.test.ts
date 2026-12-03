@@ -10,7 +10,7 @@ function readFixture(name: string): { path: string; text: string } {
 
 describe("parseConfig — client fixtures", () => {
   it("parses Claude Desktop config", () => {
-    const { path, text } = readFixture("claude-desktop.json");
+    const { path, text } = readFixture("claude-desktop/claude_desktop_config.json");
     const parsed = parseConfig(text, path);
 
     expect(parsed.client).toBe("claude-desktop");
@@ -27,7 +27,7 @@ describe("parseConfig — client fixtures", () => {
   });
 
   it("parses Claude Code config", () => {
-    const { path, text } = readFixture("claude-code.json");
+    const { path, text } = readFixture("claude-code/.mcp.json");
     const parsed = parseConfig(text, path);
 
     expect(parsed.client).toBe("claude-code");
@@ -42,7 +42,7 @@ describe("parseConfig — client fixtures", () => {
   });
 
   it("parses Cursor config", () => {
-    const { path, text } = readFixture("cursor.json");
+    const { path, text } = readFixture("cursor/.cursor/mcp.json");
     const parsed = parseConfig(text, path);
 
     expect(parsed.client).toBe("cursor");
@@ -56,7 +56,7 @@ describe("parseConfig — client fixtures", () => {
   });
 
   it("parses VS Code JSONC config with servers key", () => {
-    const { path, text } = readFixture("vscode.json");
+    const { path, text } = readFixture("vscode/.vscode/mcp.json");
     const parsed = parseConfig(text, path);
 
     expect(parsed.client).toBe("vscode");
@@ -76,7 +76,7 @@ describe("parseConfig — client fixtures", () => {
   });
 
   it("parses Windsurf config with serverUrl", () => {
-    const { path, text } = readFixture("windsurf.json");
+    const { path, text } = readFixture("windsurf/.codeium/windsurf/mcp_config.json");
     const parsed = parseConfig(text, path);
 
     expect(parsed.client).toBe("windsurf");
@@ -142,6 +142,12 @@ describe("parseConfig — client detection by path and shape", () => {
     expect(detectClientByPath("~/windsurf-notes/.vscode/mcp.json")).toBe("vscode");
     expect(parseConfig(mcpServersJson, "~/windsurf-notes/.cursor/mcp.json").client).toBe("cursor");
     expect(parseConfig(mcpServersJson, "~/projects/windsurf/.cursor/mcp.json").client).toBe("cursor");
+    expect(detectClientByPath("~/Library/Application Support/Claude/other.json")).toBeUndefined();
+    expect(
+      detectClientByPath("~/Library/Application Support/Claude/claude_desktop_config.json"),
+    ).toBe("claude-desktop");
+    expect(detectClientByPath("~/tmp/cursor.json")).toBeUndefined();
+    expect(detectClientByPath("~/tmp/claude-code.json")).toBeUndefined();
   });
 
   it("handles Windows backslash paths cleanly", () => {
