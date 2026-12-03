@@ -1,0 +1,18 @@
+{
+  // VS Code workspace MCP configuration (.vscode/mcp.json)
+  "servers": {
+    "fetch": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["mcp-server-fetch"],
+    },
+    /* Remote documentation server; keep // inside URL intact */
+    "docs": {
+      "type": "http",
+      "url": "https://docs.example.com/mcp",
+      "headers": {
+        "X-Client": "vscode",
+      },
+    },
+  },
+}

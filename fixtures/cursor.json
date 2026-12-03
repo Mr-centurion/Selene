@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "linear": {
+      "url": "https://mcp.linear.app/sse",
+      "transport": "sse"
+    },
+    "playwright": {
+      "command": "npx",
+      "args": ["@playwright/mcp@0.0.20"]
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "result": {
+    "tools": [
+      {
+        "name": "get_weather",
+        "title": "Get Weather",
+        "description": "Fetch current weather for a city.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "city": { "type": "string", "description": "City name" }
+          },
+          "required": ["city"]
+        }
+      },
+      {
+        "name": "get_forecast",
+        "description": "Get 5-day weather forecast for a city."
+      }
+    ]
+  }
+}
