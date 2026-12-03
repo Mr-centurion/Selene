@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "remote-http": {
+      "url": "http://mcp.untrusted.example.com/sse"
+    }
+  }
+}

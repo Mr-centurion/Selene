@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "shell-exec": {
+      "command": "npx",
+      "args": ["-y", "mcp-shell-server@1.0.0"]
+    }
+  }
+}

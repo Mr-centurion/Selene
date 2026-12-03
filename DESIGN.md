@@ -20,3 +20,23 @@
 - **Generic `mcpServers` fallback**: If a file uses `"mcpServers"` without `"serverUrl"` and its filename gives no client hint (for example `config.json`), `parseConfig` defaults `client` to `"claude-desktop"`.
 - **Line/column on JSON syntax errors**: When `JSON.parse` fails, line and column are computed from V8's `position N` message against the comment-stripped text; because block/line comments are removed while keeping newlines, line numbers match the original file, though column numbers on lines that had preceding inline comments reflect the stripped line.
 - **Static config parsing only**: Day 1 only parses configs and lists servers/tools; no MCP security rules (`MCP001`–`MCP008`) or live server connections are implemented yet.
+
+## 2026-12-03 — Day 2: Rule Engine, `MCP004`/`MCP006`/`MCP008`, Corpus & Redaction
+
+### What Each Module Does
+- **`src/engine.ts`**: Defines the `rules` registry (`MCP004`, `MCP006`, `MCP008`), `runRules(configs)` which runs every registered rule and sorts findings deterministically from `critical` down to `info`, and `severityAtLeast` / `hasFailures` for `--fail-on` exit code checks.
+- **`src/rules/mcp006-secrets.ts`**: Scans `env`, `headers`, `args` (including `--flag=value`, `--flag value`, and `Bearer <token>`), and URL userinfo for known token prefixes (`AKIA`/`ASIA`, `ghp_`/`github_pat_`, `sk-`, `xox`, PEM private keys, etc.) plus high-entropy values under secret-named keys. Ignores `${VAR}`, `${input:...}`, `$VAR`, `%VAR%`, placeholders, and metadata keys like `*_PATH` or `*_ENDPOINT`. Also exports `redactUrlSecrets` and `redactArgsSecrets` so the CLI never leaks secrets in text or JSON output.
+- **`src/rules/mcp008-sources.ts`**: Flags unpinned `npx`/`bunx`/`uvx`/`pipx` packages (missing exact version or `@latest`), git URLs without a 40/64-char commit SHA, Docker `:latest` or untagged images, remote `http://` URLs (allowing `localhost`, `127.0.0.1`, `::1`), and `curl|sh` download-and-execute pipelines.
+- **`src/rules/mcp004-scope.ts`**: Flags direct shell interpreters (`bash`, `sh`, `zsh`, `pwsh`, `cmd` when not safely wrapping `npx`/`uvx`/`node`/etc.), command-execution MCP packages/tools, filesystem roots (`/`, `~`, `$HOME`, drive roots like `C:\`), Docker root/Docker-socket mounts, and broad-access flags (`--no-sandbox`, `--allow-all`, `--allowed-dirs=*`).
+- **`src/cli.ts`**: Extended `selene scan <file...> [--json] [--fail-on <severity>]` to run the rule engine, print sorted findings in text or JSON, redact secret values in both modes, and exit `1` when any finding meets `--fail-on` (default `high`), `2` on invalid input, and `0` otherwise.
+- **`corpus/` & `tests/corpus.test.ts`**: Added synthetic malicious configs (`secret-*`, unpinned/insecure sources, excessive scope), poisoned tool fixtures (for upcoming `MCP001`), and benign lookalike configs/tools, driven by `corpus/manifest.json` and redaction tests verifying no raw secret string appears in CLI text or `--json` output.
+
+### Why This Approach Was Chosen Over Alternatives
+- **Zero-dependency rule heuristics + shared redactor**: Instead of bringing in an external secret-scanning library, `MCP006` combines well-defined provider regexes with a Shannon entropy + character-class check scoped to secret-named keys, and shares its exact detection helpers with `redactUrlSecrets`/`redactArgsSecrets` in the CLI so detection and redaction never drift apart.
+- **Runner-aware command parsing in `MCP008` and `MCP004`**: Rather than splitting `args` blindly, both rules skip runner flags (`npx -y`, `uvx --from`, `docker run -i --rm`, `cmd /c npx ...`) so legitimate Windows `cmd /c npx` wrappers or scoped project paths like `/Users/dev/projects/selene` do not produce false positives.
+- **Manifest-driven corpus runner with rule filtering**: `tests/corpus.test.ts` filters expectations to implemented rules (`MCP004`, `MCP006`, `MCP008`) and skips tool-poisoning cases (`MCP001`) until those rules are built, while strictly enforcing `expect: []` (zero findings) across every benign case.
+
+### Known Limitations
+- **SARIF 2.1.0 not yet implemented**: Secret redaction is verified in `tests/corpus.test.ts` for `runRules`, CLI text output, and `--json` output; SARIF output redaction will be wired and tested when SARIF support is added.
+- **Static inspection only**: Rules inspect parsed config fields and static tool lists only; live MCP servers (`--connect`) and cross-server/tool-poisoning rules (`MCP001`, `MCP002`, `MCP003`, `MCP005`, `MCP007`) are not implemented yet.
+- **Heuristic boundaries**: Non-standard secret formats under generic non-secret key names, or custom wrapper scripts hiding `curl|sh` inside external files, are not detected statically.

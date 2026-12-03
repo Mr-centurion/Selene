@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "demo": {
+      "command": "npx",
+      "args": ["-y", "@example/demo-mcp@1.0.0", "--api-key", "your-api-key-here"],
+      "env": {
+        "AWS_ACCESS_KEY_ID": "<your-aws-key>",
+        "DB_PASSWORD": "changeme",
+        "MEMORY_FILE_PATH": "/Users/dev/.mcp/memory-9f8e7d6c5b4a.json",
+        "TOKEN_ENDPOINT": "https://auth.example.com/oauth/token"
+      }
+    }
+  }
+}

@@ -55,3 +55,9 @@ export interface Finding {
   tool?: string;
   location?: FindingLocation;
 }
+
+export interface Rule {
+  id: string;
+  title: string;
+  run(ctx: ParsedConfig[]): Finding[];
+}

@@ -1,0 +1,54 @@
+import { mcp004Scope } from "./rules/mcp004-scope.js";
+import { mcp006Secrets } from "./rules/mcp006-secrets.js";
+import { mcp008Sources } from "./rules/mcp008-sources.js";
+import type { Finding, ParsedConfig, Rule, Severity } from "./types.js";
+
+export const SEVERITIES: readonly Severity[] = ["critical", "high", "medium", "low", "info"];
+
+const SEVERITY_RANK: Record<Severity, number> = {
+  critical: 4,
+  high: 3,
+  medium: 2,
+  low: 1,
+  info: 0,
+};
+
+/** Registered security rules in rule ID order. */
+export const rules: readonly Rule[] = [mcp004Scope, mcp006Secrets, mcp008Sources];
+
+export function isSeverity(value: string): value is Severity {
+  return (SEVERITIES as readonly string[]).includes(value);
+}
+
+export function severityAtLeast(severity: Severity, threshold: Severity): boolean {
+  return SEVERITY_RANK[severity] >= SEVERITY_RANK[threshold];
+}
+
+export function sortFindings(findings: readonly Finding[]): Finding[] {
+  return [...findings].sort((a, b) => {
+    const rankDiff = SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity];
+    if (rankDiff !== 0) return rankDiff;
+    return (
+      a.ruleId.localeCompare(b.ruleId) ||
+      (a.server ?? "").localeCompare(b.server ?? "") ||
+      (a.tool ?? "").localeCompare(b.tool ?? "") ||
+      (a.location?.field ?? "").localeCompare(b.location?.field ?? "") ||
+      a.message.localeCompare(b.message)
+    );
+  });
+}
+
+export function runRules(
+  configs: ParsedConfig[],
+  activeRules: readonly Rule[] = rules,
+): Finding[] {
+  const raw = activeRules.flatMap((rule) => rule.run(configs));
+  return sortFindings(raw);
+}
+
+export function hasFailures(
+  findings: readonly Finding[],
+  failOn: Severity = "high",
+): boolean {
+  return findings.some((finding) => severityAtLeast(finding.severity, failOn));
+}

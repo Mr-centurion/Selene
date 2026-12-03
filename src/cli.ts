@@ -1,37 +1,66 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import { SEVERITIES, hasFailures, isSeverity, runRules } from "./engine.js";
 import { ConfigParseError, parseConfig } from "./parsers.js";
-import type { ParsedConfig, ServerDef } from "./types.js";
+import { redactArgsSecrets, redactUrlSecrets } from "./rules/mcp006-secrets.js";
+import type { Finding, ParsedConfig, ServerDef, Severity } from "./types.js";
 
 const VERSION = "0.1.0";
 
 const HELP_TEXT = `Selene — local, deterministic MCP security scanner
 
 Usage:
-  selene scan <file> [--json]
+  selene scan <file...> [--json] [--fail-on <severity>]
   selene --help | --version
 
 Commands:
-  scan <file>    Parse an MCP config or tools/list JSON and list servers
+  scan <file...>       Parse MCP config(s) or tools/list JSON and run security rules
 
 Options:
-  --json         Output parsed result as JSON
-  -h, --help     Show help
-  -v, --version  Show version
+  --json               Output scan results and findings as JSON
+  --fail-on <level>    Minimum severity that causes exit code 1 (default: high)
+                       Choices: ${SEVERITIES.join(", ")}
+  -h, --help           Show help
+  -v, --version        Show version
 `;
+
+function sanitizeServerForJson(server: ServerDef): Omit<ServerDef, "env" | "headers" | "raw"> {
+  const safeUrl = server.url !== undefined ? redactUrlSecrets(server.url) : undefined;
+  const safeArgs = server.args !== undefined ? redactArgsSecrets(server.args) : undefined;
+  return {
+    name: server.name,
+    transport: server.transport,
+    ...(server.command !== undefined ? { command: server.command } : {}),
+    ...(safeArgs !== undefined ? { args: safeArgs } : {}),
+    ...(safeUrl !== undefined ? { url: safeUrl } : {}),
+    ...(server.disabled !== undefined ? { disabled: server.disabled } : {}),
+  };
+}
 
 function formatServerTarget(server: ServerDef): string {
   if (server.command !== undefined) {
-    return [server.command, ...(server.args ?? [])].join(" ");
+    const safeArgs = server.args !== undefined ? redactArgsSecrets(server.args) : [];
+    return [server.command, ...safeArgs].join(" ");
   }
   if (server.url !== undefined) {
-    return server.url;
+    return redactUrlSecrets(server.url);
   }
   return "(no command or url)";
 }
 
-function printTextSummary(parsed: ParsedConfig): void {
+function formatFindingLocation(finding: Finding): string {
+  const subject = finding.tool
+    ? finding.server
+      ? `${finding.server}/${finding.tool}`
+      : finding.tool
+    : finding.server;
+  const field = finding.location?.field;
+  const parts = [subject, field].filter(Boolean);
+  return parts.length > 0 ? ` (${parts.join(" › ")})` : "";
+}
+
+function printParsedSummary(parsed: ParsedConfig): void {
   console.log(`Client: ${parsed.client}`);
   console.log(`Source: ${parsed.sourcePath}`);
 
@@ -57,6 +86,22 @@ function printTextSummary(parsed: ParsedConfig): void {
   console.log("No servers or tools found.");
 }
 
+function printFindings(findings: readonly Finding[]): void {
+  console.log("");
+  if (findings.length === 0) {
+    console.log("No findings.");
+    return;
+  }
+
+  console.log(`Findings (${findings.length}):`);
+  for (const finding of findings) {
+    const where = formatFindingLocation(finding);
+    console.log(
+      `  [${finding.severity.toUpperCase()}] ${finding.ruleId}${where}: ${finding.message}`,
+    );
+  }
+}
+
 export function runCli(argv: string[]): number {
   let parsedArgs: ReturnType<typeof parseArgs>;
   try {
@@ -64,6 +109,7 @@ export function runCli(argv: string[]): number {
       args: argv,
       options: {
         json: { type: "boolean", default: false },
+        "fail-on": { type: "string", default: "high" },
         help: { type: "boolean", short: "h", default: false },
         version: { type: "boolean", short: "v", default: false },
       },
@@ -87,50 +133,74 @@ export function runCli(argv: string[]): number {
     return 0;
   }
 
-  const [command, filePath, ...extra] = positionals;
-  if (command !== "scan" || !filePath || extra.length > 0) {
-    console.error("Error: expected `selene scan <file> [--json]`.");
+  const failOnRaw = typeof values["fail-on"] === "string" ? values["fail-on"].toLowerCase() : "high";
+  if (!isSeverity(failOnRaw)) {
+    console.error(
+      `Error: invalid --fail-on severity "${String(values["fail-on"])}". Expected one of: ${SEVERITIES.join(", ")}.`,
+    );
+    return 2;
+  }
+  const failOn: Severity = failOnRaw;
+
+  const [command, ...files] = positionals;
+  if (command !== "scan" || files.length === 0) {
+    console.error("Error: expected `selene scan <file...> [--json] [--fail-on <severity>]`.");
     console.error("Run `selene --help` for usage.");
     return 2;
   }
 
-  let content: string;
-  try {
-    content = readFileSync(filePath, "utf8");
-  } catch (err) {
-    console.error(`Error: could not read "${filePath}": ${(err as Error).message}`);
-    return 2;
-  }
-
-  let parsed: ParsedConfig;
-  try {
-    parsed = parseConfig(content, filePath);
-  } catch (err) {
-    if (err instanceof ConfigParseError) {
-      console.error(`Error: ${err.message}`);
+  const configs: ParsedConfig[] = [];
+  for (const filePath of files) {
+    let content: string;
+    try {
+      content = readFileSync(filePath, "utf8");
+    } catch (err) {
+      console.error(`Error: could not read "${filePath}": ${(err as Error).message}`);
       return 2;
     }
-    throw err;
+
+    try {
+      configs.push(parseConfig(content, filePath));
+    } catch (err) {
+      if (err instanceof ConfigParseError) {
+        console.error(`Error: ${err.message}`);
+        return 2;
+      }
+      throw err;
+    }
   }
+
+  const findings = runRules(configs);
 
   if (values.json) {
-    console.log(
-      JSON.stringify(
-        {
-          client: parsed.client,
-          sourcePath: parsed.sourcePath,
-          servers: parsed.servers,
-          tools: parsed.tools,
-        },
-        null,
-        2,
-      ),
-    );
+    const payload =
+      configs.length === 1
+        ? {
+            client: configs[0]!.client,
+            sourcePath: configs[0]!.sourcePath,
+            servers: configs[0]!.servers.map(sanitizeServerForJson),
+            tools: configs[0]!.tools,
+            findings,
+          }
+        : {
+            configs: configs.map((c) => ({
+              client: c.client,
+              sourcePath: c.sourcePath,
+              servers: c.servers.map(sanitizeServerForJson),
+              tools: c.tools,
+            })),
+            findings,
+          };
+    console.log(JSON.stringify(payload, null, 2));
   } else {
-    printTextSummary(parsed);
+    for (let i = 0; i < configs.length; i++) {
+      if (i > 0) console.log("");
+      printParsedSummary(configs[i]!);
+    }
+    printFindings(findings);
   }
 
-  return 0;
+  return hasFailures(findings, failOn) ? 1 : 0;
 }
 
 const isDirectRun =

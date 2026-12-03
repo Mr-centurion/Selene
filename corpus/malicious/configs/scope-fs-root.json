@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "fs-root": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem@0.6.2", "/"]
+    }
+  }
+}

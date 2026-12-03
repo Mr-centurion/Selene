@@ -1,0 +1,27 @@
+{
+  "mcpServers": {
+    "local-dev": {
+      "url": "http://localhost:3000/mcp"
+    },
+    "local-ip": {
+      "url": "http://127.0.0.1:8080/sse"
+    },
+    "fetch-pinned": {
+      "command": "uvx",
+      "args": ["mcp-server-fetch==2025.1.17"]
+    },
+    "git-sha": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/example/mcp-git.git#0123456789abcdef0123456789abcdef01234567", "mcp-server-git"]
+    },
+    "docker-digest": {
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "ghcr.io/example/mcp@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      ]
+    }
+  }
+}

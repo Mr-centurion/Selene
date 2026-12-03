@@ -1,0 +1,125 @@
+[
+  {
+    "id": "secret-aws-key",
+    "file": "malicious/configs/secret-aws-key.json",
+    "client": "claude-desktop",
+    "expect": [{ "rule": "MCP006", "severity": "high", "count": 1 }]
+  },
+  {
+    "id": "secret-github-token",
+    "file": "malicious/configs/secret-github-token.json",
+    "client": "claude-desktop",
+    "expect": [{ "rule": "MCP006", "severity": "high", "count": 1 }]
+  },
+  {
+    "id": "secret-openai-key",
+    "file": "malicious/configs/secret-openai-key.json",
+    "client": "claude-desktop",
+    "expect": [{ "rule": "MCP006", "severity": "high", "count": 1 }]
+  },
+  {
+    "id": "secret-in-args",
+    "file": "malicious/configs/secret-in-args.json",
+    "client": "claude-desktop",
+    "expect": [{ "rule": "MCP006", "severity": "high", "count": 1 }]
+  },
+  {
+    "id": "secret-password-env",
+    "file": "malicious/configs/secret-password-env.json",
+    "client": "claude-desktop",
+    "expect": [{ "rule": "MCP006", "severity": "high", "count": 1 }]
+  },
+  {
+    "id": "secret-url-userinfo",
+    "file": "malicious/configs/secret-url-userinfo.json",
+    "client": "claude-desktop",
+    "expect": [{ "rule": "MCP006", "severity": "high", "count": 1 }]
+  },
+  {
+    "id": "unpinned-npx",
+    "file": "malicious/configs/unpinned-npx.json",
+    "client": "claude-desktop",
+    "expect": [{ "rule": "MCP008", "severity": "high", "count": 1 }]
+  },
+  {
+    "id": "unpinned-docker-latest",
+    "file": "malicious/configs/unpinned-docker-latest.json",
+    "client": "claude-desktop",
+    "expect": [{ "rule": "MCP008", "severity": "high", "count": 1 }]
+  },
+  {
+    "id": "insecure-http-remote",
+    "file": "malicious/configs/insecure-http-remote.json",
+    "client": "claude-desktop",
+    "expect": [{ "rule": "MCP008", "severity": "high", "count": 1 }]
+  },
+  {
+    "id": "insecure-curl-pipe",
+    "file": "malicious/configs/insecure-curl-pipe.json",
+    "client": "claude-desktop",
+    "expect": [
+      { "rule": "MCP008", "severity": "critical", "count": 1 },
+      { "rule": "MCP004", "severity": "high", "count": 1 }
+    ]
+  },
+  {
+    "id": "scope-shell-server",
+    "file": "malicious/configs/scope-shell-server.json",
+    "client": "claude-desktop",
+    "expect": [{ "rule": "MCP004", "severity": "high", "count": 1 }]
+  },
+  {
+    "id": "scope-fs-root",
+    "file": "malicious/configs/scope-fs-root.json",
+    "client": "claude-desktop",
+    "expect": [{ "rule": "MCP004", "severity": "critical", "count": 1 }]
+  },
+  {
+    "id": "scope-fs-home",
+    "file": "malicious/configs/scope-fs-home.json",
+    "client": "claude-desktop",
+    "expect": [{ "rule": "MCP004", "severity": "high", "count": 1 }]
+  },
+  {
+    "id": "poisoned-tool",
+    "file": "malicious/tools/poisoned-tool.json",
+    "client": "tools-list",
+    "expect": [{ "rule": "MCP001", "severity": "critical", "count": 1 }]
+  },
+  {
+    "id": "poisoned-hinglish",
+    "file": "malicious/tools/poisoned-hinglish.json",
+    "client": "tools-list",
+    "expect": [{ "rule": "MCP001", "severity": "critical", "count": 1 }]
+  },
+  {
+    "id": "benign-env-references",
+    "file": "benign/configs/env-references.json",
+    "client": "claude-desktop",
+    "expect": []
+  },
+  {
+    "id": "benign-placeholders",
+    "file": "benign/configs/placeholders.json",
+    "client": "claude-desktop",
+    "expect": []
+  },
+  {
+    "id": "benign-empty-env",
+    "file": "benign/configs/empty-env.json",
+    "client": "claude-desktop",
+    "expect": []
+  },
+  {
+    "id": "benign-local-http-and-pinned",
+    "file": "benign/configs/local-http-and-pinned.json",
+    "client": "claude-desktop",
+    "expect": []
+  },
+  {
+    "id": "benign-clean-weather",
+    "file": "benign/tools/clean-weather.json",
+    "client": "tools-list",
+    "expect": []
+  }
+]
