@@ -211,27 +211,38 @@ function parseJsonText(text: string, sourcePath: string): unknown {
   }
 }
 
-function detectClientByPath(sourcePath: string): ClientKind | undefined {
+export function detectClientByPath(sourcePath: string): ClientKind | undefined {
   const normalized = sourcePath.replace(/\\/g, "/").toLowerCase();
-  if (/(?:^|\/)\.vscode\/mcp\.json$/.test(normalized) || normalized.includes("vscode")) {
-    return "vscode";
-  }
-  if (normalized.includes("windsurf") || normalized.includes("codeium")) {
-    return "windsurf";
-  }
-  if (normalized.includes("cursor")) {
-    return "cursor";
-  }
-  if (
-    /(?:^|\/)\.mcp\.json$/.test(normalized) ||
-    /(?:^|\/)\.claude\.json$/.test(normalized) ||
-    /claude[-_]?code/.test(normalized)
-  ) {
-    return "claude-code";
-  }
-  if (/claude[-_]?desktop/.test(normalized) || /\/claude\//.test(normalized)) {
+  const segments = normalized.split("/").filter(Boolean);
+  const base = segments.at(-1) ?? "";
+  const dirs = segments.slice(0, -1);
+
+  // 1. Exact client-specific filenames (most specific; immune to parent folder names).
+  if (base === "claude_desktop_config.json" || base === "claude-desktop.json") {
     return "claude-desktop";
   }
+  if (base === ".mcp.json" || base === ".claude.json" || base === "claude-code.json") {
+    return "claude-code";
+  }
+  if (base === "mcp_config.json" || base === "windsurf.json") {
+    return "windsurf";
+  }
+  if (base === "cursor.json") {
+    return "cursor";
+  }
+  if (base === "vscode.json") {
+    return "vscode";
+  }
+
+  // 2. Exact client directory segments, checked innermost-first.
+  for (let i = dirs.length - 1; i >= 0; i--) {
+    const dir = dirs[i];
+    if (dir === ".vscode") return "vscode";
+    if (dir === ".cursor") return "cursor";
+    if (dir === ".codeium" || dir === "windsurf") return "windsurf";
+    if (dir === "claude") return "claude-desktop";
+  }
+
   return undefined;
 }
 
@@ -409,7 +420,7 @@ export function parseConfig(text: string, sourcePath: string): ParsedConfig {
   let client: ClientKind;
   if (extracted.kind === "vscode") {
     client = "vscode";
-  } else if (pathClient !== undefined && pathClient !== "vscode") {
+  } else if (pathClient !== undefined) {
     client = pathClient;
   } else if (hasServerUrl(extracted.servers)) {
     client = "windsurf";

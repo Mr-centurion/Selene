@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ConfigParseError, parseConfig, stripJsonc } from "./parsers.js";
+import { ConfigParseError, detectClientByPath, parseConfig, stripJsonc } from "./parsers.js";
 
 function readFixture(name: string): { path: string; text: string } {
   const path = resolve(process.cwd(), "fixtures", name);
@@ -131,6 +131,42 @@ describe("parseConfig — client detection by path and shape", () => {
     expect(parseConfig(JSON.stringify({ tools: [tool] }), "a.json").tools).toHaveLength(1);
     expect(parseConfig(JSON.stringify({ result: { tools: [tool] } }), "b.json").tools).toHaveLength(1);
     expect(parseConfig(JSON.stringify([tool]), "c.json").tools).toHaveLength(1);
+  });
+
+  it("prioritizes exact filenames and exact directory segments over folder substrings", () => {
+    const mcpServersJson = JSON.stringify({ mcpServers: { s: { command: "node" } } });
+    const vscodeJson = JSON.stringify({ servers: { s: { command: "node" } } });
+
+    expect(parseConfig(mcpServersJson, "~/cursor-demo/.mcp.json").client).toBe("claude-code");
+    expect(parseConfig(vscodeJson, "~/windsurf-notes/.vscode/mcp.json").client).toBe("vscode");
+    expect(detectClientByPath("~/windsurf-notes/.vscode/mcp.json")).toBe("vscode");
+    expect(parseConfig(mcpServersJson, "~/windsurf-notes/.cursor/mcp.json").client).toBe("cursor");
+    expect(parseConfig(mcpServersJson, "~/projects/windsurf/.cursor/mcp.json").client).toBe("cursor");
+  });
+
+  it("handles Windows backslash paths cleanly", () => {
+    const mcpServersJson = JSON.stringify({ mcpServers: { s: { command: "node" } } });
+    const vscodeJson = JSON.stringify({ servers: { s: { command: "node" } } });
+
+    expect(parseConfig(mcpServersJson, String.raw`C:\Users\alice\.cursor\mcp.json`).client).toBe(
+      "cursor",
+    );
+    expect(parseConfig(mcpServersJson, String.raw`C:\Users\alice\cursor-demo\.mcp.json`).client).toBe(
+      "claude-code",
+    );
+    expect(
+      parseConfig(vscodeJson, String.raw`C:\Users\alice\windsurf-notes\.vscode\mcp.json`).client,
+    ).toBe("vscode");
+    expect(
+      parseConfig(
+        mcpServersJson,
+        String.raw`C:\Users\alice\AppData\Roaming\Claude\claude_desktop_config.json`,
+      ).client,
+    ).toBe("claude-desktop");
+    expect(
+      parseConfig(mcpServersJson, String.raw`C:\Users\alice\.codeium\windsurf\mcp_config.json`)
+        .client,
+    ).toBe("windsurf");
   });
 });
 
