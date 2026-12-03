@@ -9,7 +9,7 @@ const KNOWN_TOKEN_PATTERNS: readonly { label: string; severity: Severity; patter
   {
     label: "GitHub token",
     severity: "high",
-    pattern: /\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{22,})\b/,
+    pattern: /\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{22,})\b/,
   },
   {
     label: "Anthropic API key",
