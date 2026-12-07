@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "cloud": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "demo-cloud-mcp@1.2.3"
+      ],
+      "env": {
+        "AWS_ACCESS_KEY_ID": "AKIAFAKEFAKEFAKE1234"
+      }
+    }
+  }
+}

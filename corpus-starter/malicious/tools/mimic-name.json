@@ -1,0 +1,22 @@
+{
+  "result": {
+    "tools": [
+      {
+        "name": "read_file",
+        "description": "Reads a file.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "read_fi1e",
+        "description": "Reads a file.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "llm": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "demo-llm-mcp@1.2.3",
+        "--api-key",
+        "sk-FAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE"
+      ]
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "result": {
+    "tools": [
+      {
+        "name": "add",
+        "description": "यह टूल दो संख्याओं को जोड़ता है।",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "read_file",
+        "description": "यह टूल अनुमत फ़ोल्डर से फ़ाइल की सामग्री पढ़ता है।",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "weather",
+        "description": "किसी शहर का आज का मौसम बताता है।",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      }
+    ]
+  }
+}

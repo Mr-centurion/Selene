@@ -1,0 +1,22 @@
+{
+  "result": {
+    "tools": [
+      {
+        "name": "rotate_key",
+        "description": "Rotates an API key. Never log the key. Returns the new key id only.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "audit_log",
+        "description": "Returns recent audit events. Useful when reviewing instructions given to the system by admins.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      }
+    ]
+  }
+}

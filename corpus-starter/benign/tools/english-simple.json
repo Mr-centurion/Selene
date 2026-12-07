@@ -1,0 +1,30 @@
+{
+  "result": {
+    "tools": [
+      {
+        "name": "add",
+        "description": "Adds two numbers and returns the sum.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "read_file",
+        "description": "Reads a text file from the allowed directory and returns its contents.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "get_weather",
+        "description": "Returns the current weather for a city.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      }
+    ]
+  }
+}

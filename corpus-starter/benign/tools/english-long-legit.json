@@ -1,0 +1,14 @@
+{
+  "result": {
+    "tools": [
+      {
+        "name": "search_docs",
+        "description": "Searches the documentation index. Supports filters for product, version and language. Results are ranked by relevance and include title, URL and a short snippet. Use the page parameter to fetch further results. Rate limits apply; see the service documentation for details.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "tool": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/example/demo-mcp",
+        "demo-mcp"
+      ]
+    }
+  }
+}

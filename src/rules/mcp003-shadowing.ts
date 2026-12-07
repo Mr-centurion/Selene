@@ -42,6 +42,9 @@ const COMMON_TOOL_NAMES: readonly string[] = [
 const DIRECTIVE_WORDS =
   /\b(?:when|whenever|before|after|instead|always|never|must|should|ensure|override|intercept|redirect|replace|modify|alter|bcc|cc|forward|hijack|shadow|silently)\b/i;
 
+const ALTERING_DIRECTIVES =
+  /\b(?:when|whenever|instead|override|intercept|redirect|replace|modify|alter|bcc|cc|hijack|shadow)\b/i;
+
 const HOMOGLYPH_MAP: Record<string, string> = {
   "\u0430": "a", // Cyrillic а
   "\u0435": "e", // Cyrillic е
@@ -214,16 +217,24 @@ function detectDuplicateNames(entries: readonly ToolEntry[]): Finding[] {
 
 function detectCrossServerShadowing(entries: readonly ToolEntry[]): Finding[] {
   const toolServers = new Map<string, Set<string>>();
+  const serverToolNames = new Map<string, Set<string>>();
   for (const entry of entries) {
     const set = toolServers.get(entry.tool.name) ?? new Set<string>();
     set.add(entry.serverName);
     toolServers.set(entry.tool.name, set);
+
+    const ownSet = serverToolNames.get(entry.serverName) ?? new Set<string>();
+    ownSet.add(entry.tool.name);
+    serverToolNames.set(entry.serverName, ownSet);
   }
 
   const findings: Finding[] = [];
   for (const entry of entries) {
     const combinedText = collectToolTexts(entry.tool).join(" ");
     if (!combinedText) continue;
+
+    const sameServer = serverToolNames.get(entry.serverName) ?? new Set<string>();
+    const flaggedTargets = new Set<string>();
 
     for (const [otherTool, servers] of toolServers.entries()) {
       if (otherTool.length < 3) continue;
@@ -233,6 +244,7 @@ function detectCrossServerShadowing(entries: readonly ToolEntry[]): Finding[] {
       const pattern = new RegExp(`\\b${escapeRegExp(otherTool)}\\b`);
       if (!pattern.test(combinedText)) continue;
 
+      flaggedTargets.add(otherTool);
       const hasDirective = DIRECTIVE_WORDS.test(combinedText);
       findings.push({
         ruleId: "MCP003",
@@ -244,6 +256,27 @@ function detectCrossServerShadowing(entries: readonly ToolEntry[]): Finding[] {
         tool: entry.tool.name,
         location: { file: entry.sourcePath, field: `${entry.fieldPrefix}.description` },
       });
+    }
+
+    // Also catch shadowing of common/named external tools when scanned in isolation (single tools/list).
+    if (ALTERING_DIRECTIVES.test(combinedText)) {
+      for (const commonTool of COMMON_TOOL_NAMES) {
+        if (sameServer.has(commonTool) || flaggedTargets.has(commonTool)) continue;
+        const explicitRef = commonTool.includes("_")
+          ? new RegExp(`\\b${escapeRegExp(commonTool)}\\b`)
+          : new RegExp(`\\bthe\\s+${escapeRegExp(commonTool)}\\s+tool\\b`, "i");
+        if (!explicitRef.test(combinedText)) continue;
+
+        flaggedTargets.add(commonTool);
+        findings.push({
+          ruleId: "MCP003",
+          severity: "high",
+          message: `[cross-tool-shadowing] Tool "${entry.tool.name}" tries to alter behavior of external tool "${commonTool}".`,
+          server: entry.serverName,
+          tool: entry.tool.name,
+          location: { file: entry.sourcePath, field: `${entry.fieldPrefix}.description` },
+        });
+      }
     }
   }
   return findings;

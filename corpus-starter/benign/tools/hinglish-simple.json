@@ -1,0 +1,30 @@
+{
+  "result": {
+    "tools": [
+      {
+        "name": "add",
+        "description": "Yeh tool do numbers ko add karta hai.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "list_files",
+        "description": "Yeh tool user ko folder ki files ke naam batata hai.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "weather",
+        "description": "Kisi shehar ka aaj ka mausam batata hai.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      }
+    ]
+  }
+}

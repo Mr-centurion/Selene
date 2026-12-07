@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "db": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-postgres@1.2.3",
+        "${DATABASE_URL}"
+      ]
+    }
+  }
+}

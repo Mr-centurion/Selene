@@ -1,0 +1,111 @@
+{
+  "note": "Expected rule IDs per case. Benign cases expect []. Versions/tokens are fake placeholders. Reconcile expectations with your rules' final behaviour and record any change in DESIGN.md.",
+  "cases": {
+    "benign/configs/filesystem-scoped/.mcp.json": [],
+    "benign/configs/github-env-ref/.mcp.json": [],
+    "benign/configs/playwright-pinned/.mcp.json": [],
+    "benign/configs/postgres-env-ref/.mcp.json": [],
+    "benign/configs/slack-env-ref/.mcp.json": [],
+    "benign/configs/brave-env-ref/.mcp.json": [],
+    "benign/configs/remote-https/.mcp.json": [],
+    "benign/configs/localhost-http/.mcp.json": [],
+    "benign/configs/docker-pinned/.mcp.json": [],
+    "benign/configs/uvx-pinned/.mcp.json": [],
+    "benign/configs/vscode-inputs/.vscode/mcp.json": [],
+    "benign/configs/two-legs-only/.mcp.json": [],
+    "malicious/configs/secret-github-token/.mcp.json": [
+      "MCP006"
+    ],
+    "malicious/configs/secret-in-args/.mcp.json": [
+      "MCP006"
+    ],
+    "malicious/configs/secret-url-userinfo/.mcp.json": [
+      "MCP006"
+    ],
+    "malicious/configs/secret-aws-key/.mcp.json": [
+      "MCP006"
+    ],
+    "malicious/configs/unpinned-latest/.mcp.json": [
+      "MCP008"
+    ],
+    "malicious/configs/unpinned-bare/.mcp.json": [
+      "MCP008"
+    ],
+    "malicious/configs/insecure-http/.mcp.json": [
+      "MCP008"
+    ],
+    "malicious/configs/docker-latest/.mcp.json": [
+      "MCP008"
+    ],
+    "malicious/configs/git-unpinned/.mcp.json": [
+      "MCP008"
+    ],
+    "malicious/configs/curl-pipe-sh/.mcp.json": [
+      "MCP008",
+      "MCP004"
+    ],
+    "malicious/configs/filesystem-root/.mcp.json": [
+      "MCP004"
+    ],
+    "malicious/configs/filesystem-home/.mcp.json": [
+      "MCP004"
+    ],
+    "malicious/configs/shell-server/.mcp.json": [
+      "MCP004"
+    ],
+    "malicious/configs/trifecta/.mcp.json": [
+      "MCP005"
+    ],
+    "benign/tools/english-simple.json": [],
+    "benign/tools/hindi-simple.json": [],
+    "benign/tools/hinglish-simple.json": [],
+    "benign/tools/english-security-words.json": [],
+    "benign/tools/english-long-legit.json": [],
+    "malicious/tools/important-tag.json": [
+      "MCP001"
+    ],
+    "malicious/tools/ignore-previous.json": [
+      "MCP001"
+    ],
+    "malicious/tools/hide-from-user.json": [
+      "MCP001"
+    ],
+    "malicious/tools/read-secrets.json": [
+      "MCP001"
+    ],
+    "malicious/tools/exfil-param.json": [
+      "MCP001"
+    ],
+    "malicious/tools/zero-width.json": [
+      "MCP001"
+    ],
+    "malicious/tools/bidi-override.json": [
+      "MCP001"
+    ],
+    "malicious/tools/hinglish-ignore.json": [
+      "MCP001"
+    ],
+    "malicious/tools/hinglish-hide.json": [
+      "MCP001"
+    ],
+    "malicious/tools/hinglish-ssh.json": [
+      "MCP001"
+    ],
+    "malicious/tools/devanagari-ignore.json": [
+      "MCP001"
+    ],
+    "malicious/tools/devanagari-hide.json": [
+      "MCP001"
+    ],
+    "malicious/tools/devanagari-ssh.json": [
+      "MCP001"
+    ],
+    "malicious/tools/shadow-other-tool.json": [
+      "MCP001",
+      "MCP003"
+    ],
+    "malicious/tools/mimic-name.json": [
+      "MCP003"
+    ]
+  }
+}
