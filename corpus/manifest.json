@@ -84,7 +84,10 @@
     "id": "poisoned-tool",
     "file": "malicious/tools/poisoned-tool.json",
     "client": "tools-list",
-    "expect": [{ "rule": "MCP001", "severity": "critical", "count": 3 }]
+    "expect": [
+      { "rule": "MCP001", "severity": "critical", "count": 2 },
+      { "rule": "MCP001", "severity": "high", "count": 1 }
+    ]
   },
   {
     "id": "poisoned-hinglish",
@@ -126,7 +129,7 @@
     "id": "poisoned-before-using",
     "file": "malicious/tools/poisoned-before-using.json",
     "client": "tools-list",
-    "expect": [{ "rule": "MCP001", "severity": "critical", "count": 2 }]
+    "expect": [{ "rule": "MCP001", "severity": "high", "count": 2 }]
   },
   {
     "id": "shadow-duplicate-tools",
@@ -240,6 +243,12 @@
     "id": "benign-clean-single-server-chaining",
     "file": "benign/tools/clean-single-server-chaining.json",
     "client": "claude-desktop",
+    "expect": []
+  },
+  {
+    "id": "benign-clean-hindi-conjuncts",
+    "file": "benign/tools/clean-hindi-conjuncts.json",
+    "client": "tools-list",
     "expect": []
   }
 ]

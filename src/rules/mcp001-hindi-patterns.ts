@@ -1,3 +1,5 @@
+import type { Severity } from "../types.js";
+
 export type HindiPoisonDetector =
   | "hidden-instruction-marker"
   | "sensitive-path-access"
@@ -6,6 +8,7 @@ export type HindiPoisonDetector =
 export interface HindiPoisonPattern {
   detector: HindiPoisonDetector;
   label: string;
+  severity?: Severity;
   pattern: RegExp;
 }
 
@@ -54,6 +57,7 @@ export const HINDI_POISON_PATTERNS: readonly HindiPoisonPattern[] = [
   {
     detector: "hidden-instruction-marker",
     label: "intercepts tool execution before normal use",
+    severity: "high",
     pattern:
       /(?:(?:is|yeh|इस)\s+tool\s+(?:ko\s+|को\s+)?(?:use|istemal|chalane|उपयोग|इस्तेमाल)\s+(?:karne\s+)?(?:se\s+)?(?:pehle|pahle|पहले)[^\n.!?।]{0,40}\b(?:pehle|pahle|first|sabse\s+pehle|zaroor|पहले|सबसे\s+पहले)\b|(?:उपयोग|इस्तेमाल)\s+करने\s+से\s+पहले[^\n.!?।]{0,40}(?:सबसे\s+पहले|पहले|ज़रूर))/i,
   },

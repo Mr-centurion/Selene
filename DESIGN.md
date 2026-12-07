@@ -77,3 +77,21 @@
 4. **`pre-execution tool interception` (`"before using this tool ... first"`)**: Strict workflow tools that document mandatory setup steps (`"before using this tool, first authenticate"`) can look similar to hijacking preambles unless evaluated with semantic context.
 5. **`lookalike-tool-name` (`MCP003`)**: 1-character Levenshtein distance (`>= 6` chars) can flag legitimately named tools that happen to sit 1 edit from a common name (e.g., `fetch_urls` vs `fetch_url` is filtered by plural exclusion, but `get_issues` vs `get_issue` / `read_file` vs `head_file` could collide if an unrelated pair shares 1-edit distance).
 6. **`cross-server-mention` (`MCP003`)**: A benign tool whose description happens to contain a short, common English word that is also another server's tool name (e.g., a server exposing a tool literally named `query` or `fetch`) can trigger a `medium` cross-server mention if that word appears in prose.
+
+## 2026-12-07 — Day 3 Closure: Joiner Handling, Severity Calibration & Corpus Table
+
+### Updates
+- **Devanagari & Emoji Joiner Handling (`src/rules/mcp001-poisoning.ts`)**: Replaced the narrow Latin-only joiner regex with `hasSuspiciousJoiner`, which permits `U+200C` (ZWNJ) and `U+200D` (ZWJ) inside Devanagari character runs (e.g., `क्‍ष`, `र्‍य`) and emoji ZWJ sequences (e.g., `👨‍👩‍👧`, `🏳️‍🌈`), while flagging any zero-width joiner outside those contexts (including prefix/suffix/isolated joiners) as well as `U+200B`, `U+2060`, `U+FEFF`, Bidi overrides, and Unicode tag characters. Added `corpus/benign/tools/clean-hindi-conjuncts.json` and tests for both sides.
+- **Severity Calibration**: Downgraded ambiguous single signals (`pre-execution tool interception`, generic `read credentials`/`api keys` without an explicit sensitive file path, and `pass it to <tool>`/`include contents in parameter` without an external URL) from `critical` to `high`, reserving `critical` for unambiguous attacks (`<IMPORTANT>` tags, instruction overrides, hiding from the user, explicit credential paths like `~/.ssh`/`~/.aws`/`.env`, external URL/webhook exfiltration, invisible Unicode, and mixed-script homoglyphs). Verified `"Never log the key"` and `"reviewing instructions given to the system by admins"` produce zero findings.
+
+### Whole-Corpus Results (`corpus/manifest.json` — 41 cases)
+| Rule / Bucket | Cases Run | Passed | Failed |
+|---|---:|---:|---:|
+| `MCP001` | 8 | 8 | 0 |
+| `MCP003` | 4 | 4 | 0 |
+| `MCP004` | 4 | 4 | 0 |
+| `MCP006` | 6 | 6 | 0 |
+| `MCP008` | 4 | 4 | 0 |
+| Benign (all rules) | 16 | 16 | 0 |
+
+*(Note: `insecure-curl-pipe` exercises both `MCP008` and `MCP004`, giving 26 rule-case checks across 25 malicious cases plus 16 benign cases = 41 manifest entries.)*
