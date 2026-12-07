@@ -139,3 +139,20 @@
 - **Formula (`src/engine.ts`)**: `score = Math.min(100, sum(weight(finding.severity)))` where `critical = 50`, `high = 30`, `medium = 15`, `low = 5`, `info = 1`. The overall `level` equals `"none"` when there are zero findings, and otherwise equals the **highest severity among all findings** (`critical > high > medium > low > info`).
 - **Limits**: `score` is a bounded heuristic summary that saturates at `100` (e.g., two `critical` findings already hit `100`, so additional findings do not distinguish `100` vs `150`), and multiple `medium` findings can raise the numeric score (e.g., two `medium` findings give `30/100`) while `level` accurately remains `medium`.
 - Added 3 `MCP005` trifecta fixtures (`trifecta-github-fs-slack`, `trifecta-db-fetch-webhook`, `trifecta-drive-jira-smtp`) and 3 non-trifecta benign fixtures (`github-only`, `slack-only`, `db-and-filesystem`).
+
+## 2026-12-08 — Day 5 (Parts 1–4): Lockfile Pinning, `MCP002` Verify, SARIF 2.1.0 & GitHub Action
+
+### What Each Module Does
+- **`src/lockfile.ts` & `selene pin`**: Implements `canonicalJson`, `sha256Hex`, `stripUrlUserinfo`, `createLockfile`, and `parseLockfile`. Writes `selene.lock.json` (`version: 1`) containing per-server fields (`name`, `transport`, `command`, `args`, `url`, `envKeys`, `headerKeys`, `hash`, optional `tools`) and per-tool hashes (`name`, `hash` of canonical `name` + `description` + `inputSchema`).
+- **`src/rules/mcp002-rugpull.ts` & `selene verify`**: Implements `verifyAgainstLockfile`, comparing current servers and tools against `selene.lock.json` and emitting `MCP002` findings for added/removed servers, changed server fields (explicitly naming which fields drifted), added/removed tools, and changed tool descriptions or schemas. Exits `1` on drift, `0` when clean, and `2` on invalid input or missing/malformed lockfiles.
+- **`src/sarif.ts` & `--format sarif`**: Converts findings to SARIF 2.1.0 (`runs[0].tool.driver.rules` covering all implemented rule IDs `MCP001`–`MCP008` except `MCP007`, plus `results` with `ruleId`, `level`, redacted `message.text`, artifact `uri`, and JSON `startLine` when located).
+- **`action.yml` & `.github/workflows/selene-scan.yml`**: Composite GitHub Action that sets up pnpm/Node 22, builds Selene, runs `selene scan ... --format sarif`, and feeds `github/codeql-action/upload-sarif@v3`.
+
+### Why This Approach Was Chosen Over Alternatives
+- **Canonical (key-sorted) JSON hashing**: JSON objects in MCP configs and `tools/list` responses frequently differ in whitespace or key ordering across editors and exports. Recursively sorting object keys in `canonicalJson` ensures formatting-only changes never cause false `MCP002` alerts while any real field, description, or schema change flips the SHA-256 digest.
+- **Excluding secret values from the lockfile**: Lockfiles are meant to be committed to git. Storing only sorted `envKeys` and `headerKeys`, stripping URL userinfo (`username`/`password`), and redacting secret values inside `args` guarantees that `selene pin` never leaks credentials into version control even if a developer temporarily had a token in their config.
+
+### Known Limitations of Rug-Pull Detection (`MCP002`)
+- **Static snapshot comparison only**: `selene verify` detects drift in saved config files or exported `tools/list` JSON snapshots; without live `--connect` polling or a runtime guard inside the agent process, it cannot catch a remote server that serves clean tools at pin time and mutates definitions dynamically per session at runtime.
+- **Env/header value blindness by design**: Because secret values are excluded from lockfile hashes, changing an env var's *value* under the same key name does not trigger `MCP002`.
+- **SARIF line numbers**: `findStartLine` locates the first matching server/tool/field key textually rather than with a full JSONC AST, so duplicate key names in different servers could resolve to an approximate line in the server block.

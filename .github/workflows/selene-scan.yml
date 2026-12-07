@@ -1,0 +1,27 @@
+name: Selene MCP Security Scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  mcp-security-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan MCP config with Selene
+        uses: ./
+        with:
+          target: fixtures/cursor/.cursor/mcp.json
+          fail-on: high
+          sarif-file: selene.sarif
+      - name: Upload SARIF to GitHub Code Scanning
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: selene.sarif

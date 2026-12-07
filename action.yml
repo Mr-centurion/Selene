@@ -1,0 +1,44 @@
+name: Selene MCP Security Scanner
+description: Scan MCP configs and tool definitions locally for poisoning, shadowing, secrets, excessive scope, lethal trifecta, and supply-chain risks.
+
+inputs:
+  target:
+    description: Path(s) to MCP config or tools/list JSON file(s) to scan
+    required: true
+  fail-on:
+    description: Minimum severity that fails the action (critical, high, medium, low, info)
+    required: false
+    default: high
+  sarif-file:
+    description: Output path for the generated SARIF 2.1.0 report
+    required: false
+    default: selene.sarif
+  node-version:
+    description: Node.js version to run Selene (>= 22)
+    required: false
+    default: "22"
+
+outputs:
+  sarif-file:
+    description: Path to the generated SARIF 2.1.0 report
+    value: ${{ steps.run.outputs.sarif-file }}
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+    - name: Install and build Selene
+      shell: bash
+      run: |
+        cd "${{ github.action_path }}"
+        pnpm install --frozen-lockfile
+        pnpm build
+    - id: run
+      name: Run Selene SARIF scan
+      shell: bash
+      run: |
+        echo "sarif-file=${{ inputs.sarif-file }}" >> "$GITHUB_OUTPUT"
+        node "${{ github.action_path }}/dist/cli.js" scan ${{ inputs.target }} --format sarif --fail-on "${{ inputs.fail-on }}" > "${{ inputs.sarif-file }}"
