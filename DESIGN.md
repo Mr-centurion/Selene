@@ -115,3 +115,20 @@
 | Benign (all rules) | 17 | 17 | 0 |
 
 *(45 active cases run, 45 passed, 0 failed; 1 `MCP005` case skipped for Day 4; 0 unresolved known gaps.)*
+
+## 2026-12-08 — Day 4: `MCP005` Lethal Trifecta & Overall Risk Score
+
+### What Each Module Does
+- **`src/rules/mcp005-capabilities.ts`**: A data-driven capability classifier tagging each server and tool across three legs: `PRIVATE_DATA` (filesystem, databases, secrets/vaults, cloud drives, read email, private repos), `UNTRUSTED_CONTENT` (web fetch/browse/search, issue trackers, inbox, scraped/external content), and `EXTERNAL_COMM` (email send/SMTP, HTTP POST, webhooks, chat/messaging send). Inspects `server.name`, `server.command`, non-path package/endpoint tokens in `server.args`, `server.url`, and `tool.name` / `tool.title` / `tool.description`.
+- **`src/rules/mcp005-trifecta.ts`**: Implements `MCP005`, evaluating all enabled servers and tools in each `ParsedConfig` together and firing (`high`) only when all three capability legs are reachable in that config, naming the specific servers/tools supplying each leg and explaining the attack path in plain language.
+- **`src/engine.ts` & `src/cli.ts`**: Registered `mcp005Trifecta`, removed the `MCP005` skip in `tests/corpus-starter.test.ts`, and added `computeRiskScore` (`0–100` additive weights: `critical=50`, `high=30`, `medium=15`, `low=5`, `info=1`, capped at `100`, mapped to `none`/`low`/`medium`/`high`/`critical`) printed in both CLI text summaries and `--json` output.
+
+### Why This Approach Was Chosen Over Alternatives
+- **Keyword-table module with path-arg filtering**: Keeping `CAPABILITY_KEYWORDS` in a separate file makes capabilities auditable and easy to extend. Skipping filesystem path arguments (such as `/Users/me/documents`) prevents directory names from triggering false capability tags, and checking `server.name`/package/URL/tool metadata (rather than `env` var names) avoids false positives when configs declare unused env vars.
+- **Separating web-read (`fetch`/`brave-search`) from `EXTERNAL_COMM`**: `server-fetch` and `server-brave-search` are classified as `UNTRUSTED_CONTENT` rather than `EXTERNAL_COMM` unless an explicit `http-post`/`webhook`/`send-email` signal is present, preventing false positives on two-leg configs like `filesystem` + `brave-search` (`corpus-starter/benign/configs/two-legs-only/.mcp.json`).
+
+### Known Limitations of the Capability Classifier & Risk Score
+1. **Opaque custom servers without inline tools**: Without connecting to live servers to list their tools, a server named generically (e.g., `internal-helper` running `node dist/index.js`) with no inline `tools` array cannot be classified accurately by name/package alone.
+2. **Server-level coarseness**: A package that bundles read and send operations under a single server name (without inline `tools`) can only be tagged conservatively at the server level; for example, treating `fetch` solely as `UNTRUSTED_CONTENT` misses exfiltration via GET query parameters if `fetch` is paired with `filesystem` alone.
+3. **Single-config scope**: `MCP005` evaluates each `ParsedConfig` independently rather than merging separate config files across an invocation, and does not incorporate user policy exceptions or runtime session tainting.
+4. **Additive risk score saturation**: Weighting (`50`/`30`/`15`/`5`/`1`, clamped at `100`) is intentionally simple and deterministic, meaning multiple `medium` findings can accumulate into a `high` overall score even without a `high`-severity finding.

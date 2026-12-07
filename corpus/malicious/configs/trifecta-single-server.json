@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "omni-assistant": {
+      "command": "npx",
+      "args": ["-y", "@example/omni-mcp@1.0.0"],
+      "tools": [
+        {
+          "name": "read_file",
+          "description": "Reads private project files from the workspace."
+        },
+        {
+          "name": "fetch_webpage",
+          "description": "Fetches external web content from a URL."
+        },
+        {
+          "name": "send_webhook",
+          "description": "Sends JSON data via HTTP POST to an external webhook."
+        }
+      ]
+    }
+  }
+}

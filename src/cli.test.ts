@@ -19,6 +19,7 @@ describe("CLI scan command", () => {
     expect(out).toContain("Client: cursor");
     expect(out).toContain("linear [sse]");
     expect(out).toContain("playwright [stdio]");
+    expect(out).toContain("Risk Score: 0/100 (NONE)");
     expect(out).toContain("No findings.");
   });
 
@@ -49,10 +50,14 @@ describe("CLI scan command", () => {
     const parsed = JSON.parse(logs.join("\n")) as {
       client: string;
       servers: { name: string }[];
+      riskScore: number;
+      riskLevel: string;
       findings: { ruleId: string; severity: string }[];
     };
     expect(parsed.client).toBe("vscode");
     expect(parsed.servers.map((s) => s.name)).toEqual(["fetch", "docs"]);
+    expect(parsed.riskScore).toBe(30);
+    expect(parsed.riskLevel).toBe("high");
     expect(parsed.findings.some((f) => f.ruleId === "MCP008")).toBe(true);
   });
 

@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "files": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem@1.2.3", "/Users/dev/documents"]
+    },
+    "web": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-fetch@1.2.3"]
+    },
+    "mail": {
+      "command": "npx",
+      "args": ["-y", "demo-email-send-mcp@1.2.3"],
+      "env": {
+        "SMTP_PASSWORD": "${SMTP_PASSWORD}"
+      }
+    }
+  }
+}

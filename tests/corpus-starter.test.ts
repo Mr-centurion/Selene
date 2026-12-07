@@ -16,9 +16,7 @@ const manifest = JSON.parse(
 
 describe("corpus-starter manifest", () => {
   for (const [relPath, expectedRules] of Object.entries(manifest.cases)) {
-    const expectsMcp005 = expectedRules.includes("MCP005");
-
-    it.skipIf(expectsMcp005)(`${relPath} -> [${expectedRules.join(", ")}]`, () => {
+    it(`${relPath} -> [${expectedRules.join(", ")}]`, () => {
       const fullPath = resolve(STARTER_DIR, relPath);
       const text = readFileSync(fullPath, "utf8");
       const parsed = parseConfig(text, fullPath);

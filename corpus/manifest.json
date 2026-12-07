@@ -81,6 +81,18 @@
     "expect": [{ "rule": "MCP004", "severity": "high", "count": 1 }]
   },
   {
+    "id": "trifecta-multi-server",
+    "file": "malicious/configs/trifecta-multi-server.json",
+    "client": "claude-desktop",
+    "expect": [{ "rule": "MCP005", "severity": "high", "count": 1 }]
+  },
+  {
+    "id": "trifecta-single-server",
+    "file": "malicious/configs/trifecta-single-server.json",
+    "client": "claude-desktop",
+    "expect": [{ "rule": "MCP005", "severity": "high", "count": 1 }]
+  },
+  {
     "id": "poisoned-tool",
     "file": "malicious/tools/poisoned-tool.json",
     "client": "tools-list",
@@ -176,6 +188,12 @@
   {
     "id": "benign-local-http-and-pinned",
     "file": "benign/configs/local-http-and-pinned.json",
+    "client": "claude-desktop",
+    "expect": []
+  },
+  {
+    "id": "benign-two-legs-only",
+    "file": "benign/configs/two-legs-only.json",
     "client": "claude-desktop",
     "expect": []
   },

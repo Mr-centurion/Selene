@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { SEVERITIES, hasFailures, isSeverity, runRules } from "./engine.js";
+import { SEVERITIES, computeRiskScore, hasFailures, isSeverity, runRules } from "./engine.js";
 import { ConfigParseError, parseConfig } from "./parsers.js";
 import { redactArgsSecrets, redactUrlSecrets } from "./rules/mcp006-secrets.js";
 import type { Finding, ParsedConfig, ServerDef, Severity } from "./types.js";
@@ -87,7 +87,9 @@ function printParsedSummary(parsed: ParsedConfig): void {
 }
 
 function printFindings(findings: readonly Finding[]): void {
+  const risk = computeRiskScore(findings);
   console.log("");
+  console.log(`Risk Score: ${risk.score}/100 (${risk.level.toUpperCase()})`);
   if (findings.length === 0) {
     console.log("No findings.");
     return;
@@ -171,6 +173,7 @@ export function runCli(argv: string[]): number {
   }
 
   const findings = runRules(configs);
+  const risk = computeRiskScore(findings);
 
   if (values.json) {
     const payload =
@@ -180,6 +183,8 @@ export function runCli(argv: string[]): number {
             sourcePath: configs[0]!.sourcePath,
             servers: configs[0]!.servers.map(sanitizeServerForJson),
             tools: configs[0]!.tools,
+            riskScore: risk.score,
+            riskLevel: risk.level,
             findings,
           }
         : {
@@ -189,6 +194,8 @@ export function runCli(argv: string[]): number {
               servers: c.servers.map(sanitizeServerForJson),
               tools: c.tools,
             })),
+            riskScore: risk.score,
+            riskLevel: risk.level,
             findings,
           };
     console.log(JSON.stringify(payload, null, 2));

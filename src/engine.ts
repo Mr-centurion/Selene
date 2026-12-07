@@ -1,6 +1,7 @@
 import { mcp001Poisoning } from "./rules/mcp001-poisoning.js";
 import { mcp003Shadowing } from "./rules/mcp003-shadowing.js";
 import { mcp004Scope } from "./rules/mcp004-scope.js";
+import { mcp005Trifecta } from "./rules/mcp005-trifecta.js";
 import { mcp006Secrets } from "./rules/mcp006-secrets.js";
 import { mcp008Sources } from "./rules/mcp008-sources.js";
 import type { Finding, ParsedConfig, Rule, Severity } from "./types.js";
@@ -20,9 +21,36 @@ export const rules: readonly Rule[] = [
   mcp001Poisoning,
   mcp003Shadowing,
   mcp004Scope,
+  mcp005Trifecta,
   mcp006Secrets,
   mcp008Sources,
 ];
+
+export type RiskLevel = Severity | "none";
+
+export interface RiskSummary {
+  score: number;
+  level: RiskLevel;
+}
+
+const RISK_WEIGHTS: Record<Severity, number> = {
+  critical: 50,
+  high: 30,
+  medium: 15,
+  low: 5,
+  info: 1,
+};
+
+export function computeRiskScore(findings: readonly Finding[]): RiskSummary {
+  if (findings.length === 0) {
+    return { score: 0, level: "none" };
+  }
+  const total = findings.reduce((sum, f) => sum + RISK_WEIGHTS[f.severity], 0);
+  const score = Math.min(100, total);
+  const level: RiskLevel =
+    score >= 50 ? "critical" : score >= 30 ? "high" : score >= 15 ? "medium" : "low";
+  return { score, level };
+}
 
 export function isSeverity(value: string): value is Severity {
   return (SEVERITIES as readonly string[]).includes(value);
