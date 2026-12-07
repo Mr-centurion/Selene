@@ -118,7 +118,7 @@ describe("corpus manifest", () => {
   }
 });
 
-describe("secret redaction in CLI text and JSON output", () => {
+describe("secret redaction in CLI text, JSON, and SARIF output", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -130,13 +130,13 @@ describe("secret redaction in CLI text and JSON output", () => {
   });
 
   for (const entry of secretCases) {
-    it(`never leaks raw secret values for ${entry.id} in text or --json output`, () => {
+    it(`never leaks raw secret values for ${entry.id} in text, --json, or --format sarif output`, () => {
       const fullPath = resolve(CORPUS_DIR, entry.file);
       const rawJson = JSON.parse(readFileSync(fullPath, "utf8")) as unknown;
       const rawSecrets = extractRawSecrets(rawJson);
       expect(rawSecrets.length).toBeGreaterThan(0);
 
-      for (const flagSet of [[], ["--json"]] as const) {
+      for (const flagSet of [[], ["--json"], ["--format", "sarif"]] as const) {
         const stdout: string[] = [];
         const stderr: string[] = [];
         vi.spyOn(console, "log").mockImplementation((m?: unknown) => {

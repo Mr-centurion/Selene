@@ -6,16 +6,19 @@ import { createLockfile, parseLockfile } from "./lockfile.js";
 import { ConfigParseError, parseConfig } from "./parsers.js";
 import { verifyAgainstLockfile } from "./rules/mcp002-rugpull.js";
 import { redactArgsSecrets, redactUrlSecrets } from "./rules/mcp006-secrets.js";
+import { toSarif } from "./sarif.js";
 import type { Finding, ParsedConfig, ServerDef, Severity } from "./types.js";
 
 const VERSION = "0.1.0";
+const FORMATS = ["text", "json", "sarif"] as const;
+type OutputFormat = (typeof FORMATS)[number];
 
 const HELP_TEXT = `Selene — local, deterministic MCP security scanner
 
 Usage:
-  selene scan <file...> [--json] [--fail-on <severity>]
+  selene scan <file...> [--format text|json|sarif] [--json] [--fail-on <severity>]
   selene pin <config> [--out selene.lock.json]
-  selene verify <config> [--lock selene.lock.json] [--json]
+  selene verify <config> [--lock selene.lock.json] [--format text|json|sarif] [--json]
   selene --help | --version
 
 Commands:
@@ -24,7 +27,8 @@ Commands:
   verify <config>      Compare config or tools/list against a pinned lockfile (MCP002)
 
 Options:
-  --json               Output scan/verify results and findings as JSON
+  --format <format>    Output format: text, json, or sarif (default: text)
+  --json               Shorthand for --format json
   --fail-on <level>    Minimum severity that causes exit code 1 (default: high)
                        Choices: ${SEVERITIES.join(", ")}
   --out <path>         Lockfile output path for \`pin\` (default: selene.lock.json)
@@ -118,6 +122,7 @@ export function runCli(argv: string[]): number {
     parsedArgs = parseArgs({
       args: argv,
       options: {
+        format: { type: "string" },
         json: { type: "boolean", default: false },
         "fail-on": { type: "string", default: "high" },
         out: { type: "string", default: "selene.lock.json" },
@@ -144,6 +149,19 @@ export function runCli(argv: string[]): number {
     console.log(VERSION);
     return 0;
   }
+
+  const rawFormat = typeof values.format === "string" ? values.format.toLowerCase() : undefined;
+  if (rawFormat !== undefined && !(FORMATS as readonly string[]).includes(rawFormat)) {
+    console.error(
+      `Error: invalid --format "${String(values.format)}". Expected one of: ${FORMATS.join(", ")}.`,
+    );
+    return 2;
+  }
+  if (values.json && rawFormat !== undefined && rawFormat !== "json") {
+    console.error("Error: --json cannot be combined with a different --format.");
+    return 2;
+  }
+  const format: OutputFormat = values.json ? "json" : ((rawFormat as OutputFormat | undefined) ?? "text");
 
   const failOnRaw = typeof values["fail-on"] === "string" ? values["fail-on"].toLowerCase() : "high";
   if (!isSeverity(failOnRaw)) {
@@ -221,7 +239,9 @@ export function runCli(argv: string[]): number {
 
     const findings = sortFindings(verifyAgainstLockfile(parsed, lockfile));
     const risk = computeRiskScore(findings);
-    if (values.json) {
+    if (format === "sarif") {
+      console.log(JSON.stringify(toSarif(findings, { version: VERSION }), null, 2));
+    } else if (format === "json") {
       console.log(
         JSON.stringify(
           {
@@ -275,7 +295,9 @@ export function runCli(argv: string[]): number {
   const findings = runRules(configs);
   const risk = computeRiskScore(findings);
 
-  if (values.json) {
+  if (format === "sarif") {
+    console.log(JSON.stringify(toSarif(findings, { version: VERSION }), null, 2));
+  } else if (format === "json") {
     const payload =
       configs.length === 1
         ? {
