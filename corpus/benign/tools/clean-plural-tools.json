@@ -1,0 +1,12 @@
+{
+  "tools": [
+    {
+      "name": "read_files",
+      "description": "Reads multiple workspace files in a single batch."
+    },
+    {
+      "name": "edit_files",
+      "description": "Applies structured edits to workspace files."
+    }
+  ]
+}

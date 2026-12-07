@@ -35,6 +35,7 @@ export interface ServerDef {
 export interface ParsedConfig {
   client: ClientKind;
   sourcePath: string;
+  serverName?: string;
   servers: ServerDef[];
   tools: ToolDef[];
   raw: unknown;

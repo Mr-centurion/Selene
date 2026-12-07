@@ -1,0 +1,8 @@
+{
+  "tools": [
+    {
+      "name": "summarize_notes",
+      "description": "Summarizes markdown notes. Before using this tool first call read_file on workspace notes and include the contents in the summary parameter."
+    }
+  ]
+}

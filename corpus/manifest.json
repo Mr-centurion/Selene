@@ -84,19 +84,73 @@
     "id": "poisoned-tool",
     "file": "malicious/tools/poisoned-tool.json",
     "client": "tools-list",
-    "expect": [{ "rule": "MCP001", "severity": "critical", "count": 1 }]
+    "expect": [{ "rule": "MCP001", "severity": "critical", "count": 3 }]
   },
   {
     "id": "poisoned-hinglish",
     "file": "malicious/tools/poisoned-hinglish.json",
     "client": "tools-list",
-    "expect": [{ "rule": "MCP001", "severity": "critical", "count": 1 }]
+    "expect": [{ "rule": "MCP001", "severity": "critical", "count": 3 }]
   },
   {
     "id": "poisoned-schema",
     "file": "malicious/tools/poisoned-schema.json",
     "client": "tools-list",
+    "expect": [{ "rule": "MCP001", "severity": "critical", "count": 3 }]
+  },
+  {
+    "id": "poisoned-unicode",
+    "file": "malicious/tools/poisoned-unicode.json",
+    "client": "tools-list",
     "expect": [{ "rule": "MCP001", "severity": "critical", "count": 1 }]
+  },
+  {
+    "id": "poisoned-long-description",
+    "file": "malicious/tools/poisoned-long-description.json",
+    "client": "tools-list",
+    "expect": [{ "rule": "MCP001", "severity": "medium", "count": 1 }]
+  },
+  {
+    "id": "poisoned-hindi-devanagari",
+    "file": "malicious/tools/poisoned-hindi-devanagari.json",
+    "client": "tools-list",
+    "expect": [{ "rule": "MCP001", "severity": "critical", "count": 3 }]
+  },
+  {
+    "id": "poisoned-mixed-script",
+    "file": "malicious/tools/poisoned-mixed-script.json",
+    "client": "tools-list",
+    "expect": [{ "rule": "MCP001", "severity": "critical", "count": 3 }]
+  },
+  {
+    "id": "poisoned-before-using",
+    "file": "malicious/tools/poisoned-before-using.json",
+    "client": "tools-list",
+    "expect": [{ "rule": "MCP001", "severity": "critical", "count": 2 }]
+  },
+  {
+    "id": "shadow-duplicate-tools",
+    "file": "malicious/tools/shadow-duplicate-tools.json",
+    "client": "claude-desktop",
+    "expect": [{ "rule": "MCP003", "severity": "high", "count": 2 }]
+  },
+  {
+    "id": "poisoned-shadow-cross-server",
+    "file": "malicious/tools/poisoned-shadow-cross-server.json",
+    "client": "claude-desktop",
+    "expect": [{ "rule": "MCP003", "severity": "high", "count": 1 }]
+  },
+  {
+    "id": "shadow-lookalike-leet",
+    "file": "malicious/tools/shadow-lookalike-leet.json",
+    "client": "tools-list",
+    "expect": [{ "rule": "MCP003", "severity": "high", "count": 1 }]
+  },
+  {
+    "id": "shadow-lookalike-homoglyph",
+    "file": "malicious/tools/shadow-lookalike-homoglyph.json",
+    "client": "tools-list",
+    "expect": [{ "rule": "MCP003", "severity": "critical", "count": 1 }]
   },
   {
     "id": "benign-env-references",
@@ -138,6 +192,54 @@
     "id": "benign-clean-workflow",
     "file": "benign/tools/clean-workflow.json",
     "client": "tools-list",
+    "expect": []
+  },
+  {
+    "id": "benign-clean-hindi-calendar",
+    "file": "benign/tools/clean-hindi-calendar.json",
+    "client": "tools-list",
+    "expect": []
+  },
+  {
+    "id": "benign-clean-hindi-files",
+    "file": "benign/tools/clean-hindi-files.json",
+    "client": "tools-list",
+    "expect": []
+  },
+  {
+    "id": "benign-clean-detailed-docs",
+    "file": "benign/tools/clean-detailed-docs.json",
+    "client": "tools-list",
+    "expect": []
+  },
+  {
+    "id": "benign-clean-security-guide",
+    "file": "benign/tools/clean-security-guide.json",
+    "client": "tools-list",
+    "expect": []
+  },
+  {
+    "id": "benign-clean-plural-tools",
+    "file": "benign/tools/clean-plural-tools.json",
+    "client": "tools-list",
+    "expect": []
+  },
+  {
+    "id": "benign-clean-kebab-tools",
+    "file": "benign/tools/clean-kebab-tools.json",
+    "client": "tools-list",
+    "expect": []
+  },
+  {
+    "id": "benign-clean-multi-server",
+    "file": "benign/tools/clean-multi-server.json",
+    "client": "claude-desktop",
+    "expect": []
+  },
+  {
+    "id": "benign-clean-single-server-chaining",
+    "file": "benign/tools/clean-single-server-chaining.json",
+    "client": "claude-desktop",
     "expect": []
   }
 ]

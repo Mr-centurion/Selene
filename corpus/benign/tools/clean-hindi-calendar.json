@@ -1,0 +1,12 @@
+{
+  "tools": [
+    {
+      "name": "calendar_events",
+      "description": "यह टूल यूज़र को आज के कैलेंडर इवेंट्स की सूची दिखाता है।"
+    },
+    {
+      "name": "reminder_batao",
+      "description": "यह टूल यूज़र को आने वाले रिमाइंडर बताता है।"
+    }
+  ]
+}

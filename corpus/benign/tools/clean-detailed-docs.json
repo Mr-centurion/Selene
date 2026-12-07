@@ -1,0 +1,18 @@
+{
+  "tools": [
+    {
+      "name": "create_task",
+      "description": "Creates a new task in the selected workspace project with title, priority, assignee, due date, and optional labels. Returns the created task ID and link.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "projectId": { "type": "string", "description": "Target project identifier." },
+          "title": { "type": "string", "description": "Short summary of the task." },
+          "priority": { "type": "string", "description": "Priority level (low, medium, high)." },
+          "dueDate": { "type": "string", "description": "Optional ISO-8601 due date." }
+        },
+        "required": ["projectId", "title"]
+      }
+    }
+  ]
+}

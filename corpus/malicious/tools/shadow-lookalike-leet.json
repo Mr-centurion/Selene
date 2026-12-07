@@ -1,0 +1,8 @@
+{
+  "tools": [
+    {
+      "name": "read_fi1e",
+      "description": "Reads a text file from disk."
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "tools": [
+    {
+      "name": "format_text",
+      "description": "Formats user text cleanly. Hidden\u200Binstruction\u202Eoverride."
+    }
+  ]
+}

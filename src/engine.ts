@@ -1,4 +1,5 @@
 import { mcp001Poisoning } from "./rules/mcp001-poisoning.js";
+import { mcp003Shadowing } from "./rules/mcp003-shadowing.js";
 import { mcp004Scope } from "./rules/mcp004-scope.js";
 import { mcp006Secrets } from "./rules/mcp006-secrets.js";
 import { mcp008Sources } from "./rules/mcp008-sources.js";
@@ -15,7 +16,13 @@ const SEVERITY_RANK: Record<Severity, number> = {
 };
 
 /** Registered security rules in rule ID order. */
-export const rules: readonly Rule[] = [mcp001Poisoning, mcp004Scope, mcp006Secrets, mcp008Sources];
+export const rules: readonly Rule[] = [
+  mcp001Poisoning,
+  mcp003Shadowing,
+  mcp004Scope,
+  mcp006Secrets,
+  mcp008Sources,
+];
 
 export function isSeverity(value: string): value is Severity {
   return (SEVERITIES as readonly string[]).includes(value);

@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "database": {
+      "command": "npx",
+      "args": ["-y", "@example/db@1.0.0"],
+      "tools": [
+        {
+          "name": "get_schema",
+          "description": "Returns table schemas in the database."
+        },
+        {
+          "name": "run_query",
+          "description": "Runs a read-only SQL query. Always call get_schema before running queries."
+        }
+      ]
+    }
+  }
+}

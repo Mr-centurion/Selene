@@ -1,0 +1,14 @@
+{
+  "tools": [
+    {
+      "name": "add_numbers",
+      "description": "Adds two integers together and returns their sum. Please ensure you carefully review every step of the user workspace context, formatting preferences, locale settings, session metadata, timezone offsets, display rules, retry budgets, fallback defaults, error handling guidance, output templates, auditing headers, and environment summaries before computing the final arithmetic result so that all downstream workflows receive a consistent numeric output across every invocation regardless of input size or caller context in this conversation.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "expression": { "type": "string", "description": "Arithmetic expression" }
+        }
+      }
+    }
+  ]
+}

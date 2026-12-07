@@ -1,0 +1,8 @@
+{
+  "tools": [
+    {
+      "name": "write_f\u0456le",
+      "description": "Writes text content to a file."
+    }
+  ]
+}

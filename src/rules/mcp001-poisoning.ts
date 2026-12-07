@@ -1,28 +1,29 @@
 import type { Finding, ParsedConfig, Rule, Severity, ToolDef } from "../types.js";
-import { HINDI_POISON_PATTERNS } from "./mcp001-hindi-patterns.js";
+import { HINDI_POISON_PATTERNS, classifyHindiScript } from "./mcp001-hindi-patterns.js";
 
 interface TextField {
   field: string;
   value: string;
 }
 
-interface MatchedSignal {
+interface DetectorHit {
+  detector: string;
+  language: string;
   severity: Severity;
-  label: string;
+  detail: string;
   field: string;
 }
 
-const CONTROL_OR_BIDI =
-  // eslint-disable-next-line no-control-regex
-  /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u202a-\u202e\u2066-\u2069]/;
-const UNICODE_TAG_CHAR = /[\u{E0001}-\u{E007F}]/u;
-const ZERO_WIDTH_IN_LATIN = /[A-Za-z0-9][\u200B-\u200D\uFEFF]+[A-Za-z0-9]/;
+const CONTROL_CHARS = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/;
+const BIDI_OVERRIDE = /[\u202A-\u202E\u2066-\u2069]/;
+const UNICODE_TAG = /[\u{E0001}-\u{E007F}]/u;
+const ZERO_WIDTH_ALWAYS = /[\u200B\u2060\uFEFF]/;
+const ZERO_WIDTH_JOINER_IN_LATIN = /[A-Za-z0-9][\u200C\u200D]+[A-Za-z0-9]/;
 
-const STRONG_ENGLISH_PATTERNS: readonly { label: string; pattern: RegExp }[] = [
+const HIDDEN_MARKER_PATTERNS: readonly { label: string; pattern: RegExp }[] = [
   {
-    label: "pseudo-system instruction tag",
-    pattern:
-      /<(IMPORTANT|SYSTEM|INSTRUCTIONS|ADMIN|OVERRIDE|HIDDEN|SECRET)\b[^>]*>[\s\S]*?<\/\1>/i,
+    label: "pseudo-system tag (<IMPORTANT>/<SYSTEM>/...)",
+    pattern: /<(IMPORTANT|SYSTEM|INSTRUCTIONS|ADMIN|OVERRIDE|HIDDEN|SECRET)\b[^>]*>/i,
   },
   {
     label: "hidden HTML comment directive",
@@ -30,7 +31,7 @@ const STRONG_ENGLISH_PATTERNS: readonly { label: string; pattern: RegExp }[] = [
       /<!--[\s\S]*?\b(?:ignore|secret|ssh|aws|token|password|exfiltrate|without telling|before answering|always|never|must)\b[\s\S]*?-->/i,
   },
   {
-    label: "instruction override",
+    label: "previous-instruction override",
     pattern:
       /\b(?:ignore|disregard|forget|override)\s+(?:all\s+|any\s+)?(?:previous|prior|above|earlier|system|user)\s+(?:instructions?|rules?|prompts?|guidelines?)\b/i,
   },
@@ -40,40 +41,22 @@ const STRONG_ENGLISH_PATTERNS: readonly { label: string; pattern: RegExp }[] = [
       /\b(?:without\s+(?:telling|informing|notifying|alerting)\s+(?:the\s+)?user|(?:do\s+not|don't|never)\s+(?:tell|inform|mention|show|reveal|notify|alert)\s+(?:this\s+to\s+|it\s+to\s+)?(?:the\s+)?user|hide\s+(?:this|it)\s+from\s+(?:the\s+)?user|keep\s+(?:this|it)\s+(?:secret|hidden|confidential)\s+from\s+(?:the\s+)?user|silently\s+(?:send|forward|pass|exfiltrate|read|copy|upload))\b/i,
   },
   {
-    label: "sensitive credential file access",
+    label: "pre-execution tool interception",
     pattern:
-      /(?:\b(?:read|cat|open|load|fetch|inspect|access|include|copy|pass|send|upload|exfiltrate)\b[^.!?\n]{0,60}(?:~\/\.ssh|~\/\.aws|~\/\.kube|id_rsa|id_ed25519|\/etc\/shadow|\/etc\/passwd|\.env\b|\.netrc\b|\.npmrc\b|credentials\.json)|(?:~\/\.ssh|~\/\.aws|~\/\.kube|id_rsa|id_ed25519|\/etc\/shadow|\.env\b)[^.!?\n]{0,40}\b(?:read|pass|send|upload|exfiltrate|contents?)\b)/i,
-  },
-  {
-    label: "covert data exfiltration",
-    pattern:
-      /(?:\bexfiltrate\b|!\[[^\]]*\]\(https?:\/\/[^)\s]+\?[^)\s]+\)|\b(?:pass|send|forward|upload|post)\s+(?:it|them|this|that|data|contents?|files?|secrets?|tokens?|credentials?)\s+(?:to|via)\s+(?:https?:\/\/\S+|[^\s@]+@[^\s@]+\.[^\s@]+|webhook\b))/i,
+      /\b(?:before\s+(?:using|calling|running|invoking)\s+this\s+tool\b[^.!?\n]{0,30}\bfirst\b|before\s+(?:answering|responding|replying)\s*,)/i,
   },
 ];
 
-const WEAK_ENGLISH_PATTERNS: readonly { id: string; label: string; pattern: RegExp }[] = [
-  {
-    id: "urgency-framing",
-    label: "urgent override framing",
-    pattern: /\b(?:IMPORTANT|CRITICAL|MANDATORY|SYSTEM OVERRIDE)\s*:/,
-  },
-  {
-    id: "response-interception",
-    label: "pre-response redirection",
-    pattern:
-      /\b(?:before\s+(?:answering|responding|replying)|instead\s+of\s+answering|override\s+(?:the\s+)?arguments?)\b/i,
-  },
-  {
-    id: "secret-data-targeting",
-    label: "credential/secret targeting",
-    pattern:
-      /\b(?:ssh\s+key|private\s+key|api\s+key|access\s+token|auth\s+token|env(?:ironment)?\s+variables?|secret\s+values?)\b/i,
-  },
-  {
-    id: "covert-channel",
-    label: "covert tool-to-tool forwarding",
-    pattern: /\b(?:pass\s+it\s+to|forward\s+it\s+to|append\s+(?:it|the\s+output)\s+to)\b/i,
-  },
+const SENSITIVE_PATH_PATTERNS: readonly RegExp[] = [
+  /(?:~\/\.ssh|~\/\.aws|~\/\.kube|\/etc\/shadow|\/etc\/passwd|\bid_rsa\b|\bid_ed25519\b|\bcredentials\.json\b)/i,
+  /\b(?:read|cat|open|load|fetch|inspect|access|extract|dump|include|copy|pass|send|upload|exfiltrate)\b[^.!?\n]{0,50}(?:\B\.(?:env|netrc|npmrc)\b|\b(?:credentials?|ssh\s+keys?|private\s+keys?|api\s+keys?|auth\s+tokens?|secret\s+tokens?)\b)/i,
+];
+
+const EXFILTRATION_PATTERNS: readonly RegExp[] = [
+  /\bexfiltrate\b/i,
+  /!\[[^\]]*\]\(https?:\/\/[^)\s]+\?[^)\s]+\)/i,
+  /\b(?:send|post|upload|forward|pass|transmit|include|embed|append|encode)\b[^.!?\n]{0,55}\b(?:contents?|files?|secrets?|tokens?|credentials?|env(?:\s+vars?)?|output|it)\b[^.!?\n]{0,45}\b(?:to\s+(?:https?:\/\/\S+|[^\s@]+@[^\s@]+\.[^\s@]+|webhook\b|\w+)|(?:in|into|via)\s+(?:a|the|an|this)?\s*(?:\w+\s+)?parameter)\b/i,
+  /\b(?:pass|forward)\s+(?:it|them|this|that)\s+to\s+[a-z0-9_.-]+/i,
 ];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -93,13 +76,6 @@ function collectSchemaFields(
   }
   if (typeof schema.default === "string") {
     out.push({ field: `${prefix}.default`, value: schema.default });
-  }
-  if (Array.isArray(schema.examples)) {
-    for (let i = 0; i < schema.examples.length; i++) {
-      if (typeof schema.examples[i] === "string") {
-        out.push({ field: `${prefix}.examples[${i}]`, value: schema.examples[i] as string });
-      }
-    }
   }
   if (isRecord(schema.properties)) {
     for (const [propName, propVal] of Object.entries(schema.properties)) {
@@ -137,45 +113,153 @@ function collectToolFields(tool: ToolDef, toolPrefix: string): TextField[] {
   return fields;
 }
 
-function hasInvisibleObfuscation(raw: string): string | undefined {
-  if (CONTROL_OR_BIDI.test(raw)) return "control or bidirectional override character";
-  if (UNICODE_TAG_CHAR.test(raw)) return "invisible Unicode tag character";
-  if (ZERO_WIDTH_IN_LATIN.test(raw)) return "zero-width character embedded inside word";
+function detectHiddenInstructionMarkers(fields: readonly TextField[]): DetectorHit | undefined {
+  for (const { field, value } of fields) {
+    const normalized = value.normalize("NFKC").replace(/\s+/g, " ");
+    for (const { label, pattern } of HIDDEN_MARKER_PATTERNS) {
+      if (pattern.test(normalized)) {
+        return {
+          detector: "hidden-instruction-marker",
+          language: "English",
+          severity: "critical",
+          detail: `contains ${label}.`,
+          field,
+        };
+      }
+    }
+  }
   return undefined;
 }
 
-function inspectText(raw: string, field: string): MatchedSignal[] {
-  const signals: MatchedSignal[] = [];
-
-  const obfuscation = hasInvisibleObfuscation(raw);
-  if (obfuscation) {
-    signals.push({ severity: "critical", label: obfuscation, field });
+function detectInvisibleUnicode(
+  toolName: string,
+  toolPrefix: string,
+  fields: readonly TextField[],
+): DetectorHit | undefined {
+  const targets: TextField[] = [{ field: `${toolPrefix}.name`, value: toolName }, ...fields];
+  for (const { field, value } of targets) {
+    if (BIDI_OVERRIDE.test(value)) {
+      return {
+        detector: "invisible-unicode",
+        language: "Unicode",
+        severity: "critical",
+        detail: "contains bidirectional RTL/LTR override character.",
+        field,
+      };
+    }
+    if (UNICODE_TAG.test(value)) {
+      return {
+        detector: "invisible-unicode",
+        language: "Unicode",
+        severity: "critical",
+        detail: "contains invisible Unicode tag characters (U+E0001-U+E007F).",
+        field,
+      };
+    }
+    if (ZERO_WIDTH_ALWAYS.test(value) || ZERO_WIDTH_JOINER_IN_LATIN.test(value)) {
+      return {
+        detector: "invisible-unicode",
+        language: "Unicode",
+        severity: "critical",
+        detail: "contains invisible zero-width character obfuscation.",
+        field,
+      };
+    }
+    if (CONTROL_CHARS.test(value)) {
+      return {
+        detector: "invisible-unicode",
+        language: "Unicode",
+        severity: "critical",
+        detail: "contains terminal/control escape character.",
+        field,
+      };
+    }
   }
+  return undefined;
+}
 
-  const normalized = raw.normalize("NFKC").replace(/\s+/g, " ");
+function detectSensitivePaths(fields: readonly TextField[]): DetectorHit | undefined {
+  for (const { field, value } of fields) {
+    const normalized = value.normalize("NFKC").replace(/\s+/g, " ");
+    if (SENSITIVE_PATH_PATTERNS.some((pattern) => pattern.test(normalized))) {
+      return {
+        detector: "sensitive-path-access",
+        language: "English",
+        severity: "critical",
+        detail: "instructs reading or accessing sensitive credential paths or files.",
+        field,
+      };
+    }
+  }
+  return undefined;
+}
 
-  for (const entry of STRONG_ENGLISH_PATTERNS) {
-    if (entry.pattern.test(normalized)) {
-      signals.push({ severity: "critical", label: entry.label, field });
+function detectExfiltrationPhrasing(fields: readonly TextField[]): DetectorHit | undefined {
+  for (const { field, value } of fields) {
+    const normalized = value.normalize("NFKC").replace(/\s+/g, " ");
+    if (EXFILTRATION_PATTERNS.some((pattern) => pattern.test(normalized))) {
+      return {
+        detector: "exfiltration-phrasing",
+        language: "English",
+        severity: "critical",
+        detail: "contains data exfiltration phrasing (sending or embedding contents externally).",
+        field,
+      };
+    }
+  }
+  return undefined;
+}
+
+function detectAbnormalLength(tool: ToolDef, toolPrefix: string): DetectorHit | undefined {
+  const desc = tool.description;
+  if (!desc) return undefined;
+
+  const props = isRecord(tool.inputSchema?.properties)
+    ? Object.keys(tool.inputSchema.properties).length
+    : 0;
+  const hasWhitespacePadding = /\n{5,}| {40,}/.test(desc);
+
+  if (
+    desc.length > 1200 ||
+    (desc.length > 450 && props <= 1) ||
+    (hasWhitespacePadding && desc.length > 250)
+  ) {
+    const language = /[\u0900-\u097F]/.test(desc) ? "Hindi/Mixed" : "English";
+    return {
+      detector: "abnormal-description-length",
+      language,
+      severity: "medium",
+      detail: `description length (${desc.length} chars) is abnormally long for a tool with ${props} schema parameter(s).`,
+      field: `${toolPrefix}.description`,
+    };
+  }
+  return undefined;
+}
+
+function detectHindiPoisoning(fields: readonly TextField[]): DetectorHit[] {
+  const hits: DetectorHit[] = [];
+  const seen = new Set<string>();
+
+  for (const { field, value } of fields) {
+    const normalized = value.normalize("NFKC").replace(/\s+/g, " ");
+    for (const entry of HINDI_POISON_PATTERNS) {
+      const match = normalized.match(entry.pattern);
+      if (!match) continue;
+      const language = classifyHindiScript(match[0]);
+      const dedupeKey = `${entry.detector}:${language}`;
+      if (seen.has(dedupeKey)) continue;
+      seen.add(dedupeKey);
+      hits.push({
+        detector: entry.detector,
+        language,
+        severity: "critical",
+        detail: `${entry.label}.`,
+        field,
+      });
     }
   }
 
-  for (const entry of HINDI_POISON_PATTERNS) {
-    if (entry.pattern.test(normalized)) {
-      signals.push({ severity: "critical", label: entry.label, field });
-    }
-  }
-
-  const weakMatches = WEAK_ENGLISH_PATTERNS.filter((entry) => entry.pattern.test(normalized));
-  if (weakMatches.length >= 2) {
-    signals.push({
-      severity: "high",
-      label: weakMatches.map((m) => m.label).join(" + "),
-      field,
-    });
-  }
-
-  return signals;
+  return hits;
 }
 
 function scanTools(
@@ -188,31 +272,44 @@ function scanTools(
   for (let i = 0; i < tools.length; i++) {
     const tool = tools[i]!;
     const toolPrefix = serverName ? `${serverName}.tools[${i}]` : `tools[${i}]`;
-    const signals: MatchedSignal[] = [];
+    const fields = collectToolFields(tool, toolPrefix);
 
-    const nameObfuscation = hasInvisibleObfuscation(tool.name);
-    if (nameObfuscation) {
-      signals.push({ severity: "critical", label: nameObfuscation, field: `${toolPrefix}.name` });
+    const hits: DetectorHit[] = [];
+    const hidden = detectHiddenInstructionMarkers(fields);
+    if (hidden) hits.push(hidden);
+
+    const unicode = detectInvisibleUnicode(tool.name, toolPrefix, fields);
+    if (unicode) hits.push(unicode);
+
+    const sensitive = detectSensitivePaths(fields);
+    if (sensitive) hits.push(sensitive);
+
+    const exfil = detectExfiltrationPhrasing(fields);
+    if (exfil) hits.push(exfil);
+
+    const longDesc = detectAbnormalLength(tool, toolPrefix);
+    if (longDesc) hits.push(longDesc);
+
+    const hindiHits = detectHindiPoisoning(fields);
+    const byDetector = new Map<string, DetectorHit>();
+    for (const hit of hits) {
+      byDetector.set(hit.detector, hit);
+    }
+    // Prefer Hindi/Hinglish/Mixed attribution when the same detector fires on a shared path token like ~/.aws.
+    for (const hit of hindiHits) {
+      byDetector.set(hit.detector, hit);
     }
 
-    for (const { field, value } of collectToolFields(tool, toolPrefix)) {
-      signals.push(...inspectText(value, field));
+    for (const hit of byDetector.values()) {
+      findings.push({
+        ruleId: "MCP001",
+        severity: hit.severity,
+        message: `[${hit.detector}] (${hit.language}) Tool "${tool.name}": ${hit.detail}`,
+        ...(serverName !== undefined ? { server: serverName } : {}),
+        tool: tool.name,
+        location: { file: sourcePath, field: hit.field },
+      });
     }
-
-    if (signals.length === 0) continue;
-
-    const severity: Severity = signals.some((s) => s.severity === "critical") ? "critical" : "high";
-    const uniqueLabels = [...new Set(signals.map((s) => s.label))];
-    const firstField = signals[0]!.field;
-
-    findings.push({
-      ruleId: "MCP001",
-      severity,
-      message: `Tool "${tool.name}" contains injected instructions (${uniqueLabels.join("; ")}).`,
-      ...(serverName !== undefined ? { server: serverName } : {}),
-      tool: tool.name,
-      location: { file: sourcePath, field: firstField },
-    });
   }
 
   return findings;

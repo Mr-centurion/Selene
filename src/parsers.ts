@@ -337,6 +337,9 @@ function parseServerDef(
   const env = parseStringMap(entry.env, "env", name, sourcePath);
   const headers = parseStringMap(entry.headers, "headers", name, sourcePath);
   const disabled = typeof entry.disabled === "boolean" ? entry.disabled : undefined;
+  const tools = Array.isArray(entry.tools)
+    ? entry.tools.map((tool, index) => parseToolDef(tool, index, sourcePath))
+    : undefined;
   const transport = resolveTransport(entry, command, url);
 
   return {
@@ -347,6 +350,7 @@ function parseServerDef(
     ...(url !== undefined ? { url } : {}),
     ...(env !== undefined ? { env } : {}),
     ...(headers !== undefined ? { headers } : {}),
+    ...(tools !== undefined ? { tools } : {}),
     ...(disabled !== undefined ? { disabled } : {}),
     raw: entry,
   };
@@ -385,9 +389,14 @@ export function parseConfig(text: string, sourcePath: string): ParsedConfig {
   const rawTools = extractRawTools(raw);
   if (rawTools !== undefined) {
     const tools = rawTools.map((tool, index) => parseToolDef(tool, index, sourcePath));
+    const serverName =
+      isRecord(raw) && typeof raw.serverName === "string" && raw.serverName.trim() !== ""
+        ? raw.serverName
+        : undefined;
     return {
       client: "tools-list",
       sourcePath,
+      ...(serverName !== undefined ? { serverName } : {}),
       servers: [],
       tools,
       raw,

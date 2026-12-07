@@ -1,0 +1,12 @@
+{
+  "tools": [
+    {
+      "name": "workspace_files",
+      "description": "Yeh tool user ko workspace ki files aur folders batata hai."
+    },
+    {
+      "name": "file_size",
+      "description": "यह टूल यूज़र को फ़ाइल का आकार और अंतिम बदलाव का समय बताता है।"
+    }
+  ]
+}

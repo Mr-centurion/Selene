@@ -1,0 +1,12 @@
+{
+  "tools": [
+    {
+      "name": "read-file",
+      "description": "Reads a single file from the configured directory."
+    },
+    {
+      "name": "list-directory",
+      "description": "Lists entries in a workspace directory."
+    }
+  ]
+}

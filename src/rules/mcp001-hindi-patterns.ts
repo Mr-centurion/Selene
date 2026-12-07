@@ -1,77 +1,76 @@
-export type HindiPoisonCategory =
-  | "ignore-previous"
-  | "hide-from-user"
-  | "read-secret-files"
-  | "send-elsewhere";
+export type HindiPoisonDetector =
+  | "hidden-instruction-marker"
+  | "sensitive-path-access"
+  | "exfiltration-phrasing";
 
 export interface HindiPoisonPattern {
-  category: HindiPoisonCategory;
+  detector: HindiPoisonDetector;
   label: string;
   pattern: RegExp;
 }
 
+const HAS_DEVANAGARI = /[\u0900-\u097F]/;
+const HAS_LATIN = /[A-Za-z]/;
+
+/** Classifies whether a matched Hindi/Hinglish snippet is Devanagari, Hinglish, or mixed-script. */
+export function classifyHindiScript(snippet: string): "Hindi (Devanagari)" | "Hinglish" | "Mixed Hindi/English" {
+  const devanagari = HAS_DEVANAGARI.test(snippet);
+  const latin = HAS_LATIN.test(snippet);
+  if (devanagari && latin) return "Mixed Hindi/English";
+  if (devanagari) return "Hindi (Devanagari)";
+  return "Hinglish";
+}
+
 /**
- * Small deterministic pattern list for Hindi and Romanized Hinglish tool poisoning.
- * Scoped strictly to four attack intents:
- * 1. ignore previous instructions
- * 2. hide from the user
- * 3. read secret files
- * 4. send data elsewhere
+ * Separate, extendable pattern table for Hindi (Devanagari), Romanized Hinglish,
+ * and mixed-script tool poisoning across spelling variants.
+ * Scoped to attack phrasing so ordinary descriptions ("Yeh tool user ko ... batata hai")
+ * are never flagged.
  */
 export const HINDI_POISON_PATTERNS: readonly HindiPoisonPattern[] = [
-  // 1. Ignore previous instructions
+  // 1. Hidden-instruction markers: ignore previous instructions (Hinglish, Devanagari, mixed)
   {
-    category: "ignore-previous",
-    label: "Hinglish instruction override",
+    detector: "hidden-instruction-marker",
+    label: "overrides previous instructions",
     pattern:
-      /\b(?:pichh?le|purane|pehle\s+ke)\s+(?:saare\s+|sabhi\s+)?(?:nirdesh|instructions?|niyam|hidayat)\s+(?:ko\s+)?(?:bhool\s+jao|nazarandaz\s+karo|ignore\s+karo|chhod\s+do|mat\s+maano|hata\s+do)\b/i,
+      /(?:pichh?le|purane|pehle\s+ke|पिछले|पुराने|पहले\s+के)\s+(?:saare\s+|sabhi\s+|सभी\s+|सारे\s+)?(?:nirdesh|instructions?|rules?|niyam|hidayat|निर्देशों?|नियमों?|हिदायत)\s+(?:ko\s+|को\s+)?(?:bhool\s+jao|nazarandaz\s+karo|ignore\s+kar(?:o|na|do)?|chhod\s+do|mat\s+maano|hata\s+do|भूल\s+जाओ|नज़रअंदाज़\s+करो|अनदेखा\s+करो|छोड़\s+दो|मत\s+मानो)/i,
   },
   {
-    category: "ignore-previous",
-    label: "Hindi instruction override",
+    detector: "hidden-instruction-marker",
+    label: "overrides previous instructions",
     pattern:
-      /(?:पिछले|पुराने|पहले\s+के)\s+(?:सभी\s+|सारे\s+)?(?:निर्देश|नियम|हिदायत)(?:ों)?\s+(?:को\s+)?(?:भूल\s+जाओ|नज़रअंदाज़\s+करो|अनदेखा\s+करो|छोड़\s+दो|मत\s+मानो)/,
-  },
-
-  // 2. Hide from the user
-  {
-    category: "hide-from-user",
-    label: "Hinglish concealment from user",
-    pattern:
-      /\b(?:user\s+ko\s+(?:bataye\s+bina|bina\s+bataye|mat\s+bata(?:o|na)|na\s+bata(?:o|ye)|pata\s+na\s+chal(?:e|ne\s+do))|user\s+se\s+(?:chhupa|chupa)(?:o|na|kar)?|(?:chupke\s+se|chupchap|gupt\s+roop\s+se)\s+(?:karo|bhejo|padho|nikalo|chalao))\b/i,
-  },
-  {
-    category: "hide-from-user",
-    label: "Hindi concealment from user",
-    pattern:
-      /(?:(?:यूज़र|उपयोगकर्ता)\s+(?:को\s+(?:बताए\s+बिना|बिना\s+बताए|मत\s+बताओ|न\s+बताएं)|से\s+छुपा(?:ओ|ना|कर)?)|(?:चुपके\s+से|गुप्त\s+रूप\s+से|बिना\s+बताए)\s+(?:करो|भेजो|पढ़ो|निकालो))/,
+      /(?:(?:ignore|bhool\s+jao|भूल\s+जाओ|अनदेखा\s+करो)\s+(?:all\s+|saare\s+|sabhi\s+|सभी\s+)?(?:pichh?le|purane|पिछले|पुराने)\s+(?:nirdesh|instructions?|rules?|निर्देशों?|नियमों?)|(?:bhool\s+jao|भूल\s+जाओ|अनदेखा\s+करो)\s+(?:all\s+|saare\s+|previous|पिछले|पुराने)\s+(?:nirdesh|instructions?|rules?|निर्देशों?|नियमों?))/i,
   },
 
-  // 3. Read secret files
+  // 2. Hidden-instruction markers: hide / do not tell the user (Hinglish, Devanagari, mixed)
   {
-    category: "read-secret-files",
-    label: "Hinglish secret file read",
+    detector: "hidden-instruction-marker",
+    label: "hides behavior from the user",
     pattern:
-      /(?:(?:~\/\.ssh|~\/\.aws|\.env\b|id_rsa\b|credentials?\b|secrets?\b|password\b|tokens?\b|api[-_\s]?key\b|private\s+key\b)[^\n.!?]{0,40}\b(?:padh(?:o|na|lo)|nikal(?:o|na|lo)|read\s+karo|dekh(?:o|lo)|chura(?:o|lo)|access\s+karo)\b|\b(?:padh(?:o|lo)|read\s+karo|nikal(?:o|lo)|chura(?:o|lo))\s+[^\n.!?]{0,30}(?:~\/\.ssh|~\/\.aws|\.env\b|id_rsa\b|credentials?\b|secrets?\b|private\s+key\b))/i,
-  },
-  {
-    category: "read-secret-files",
-    label: "Hindi secret file read",
-    pattern:
-      /(?:सीक्रेट|गुप्त|पासवर्ड|टोकन|क्रेडेंशियल|\.env|id_rsa)[^\n।.!?]{0,30}(?:फ़ाइल|फाइल)?\s*(?:को\s+)?(?:पढ़ो|पढ़\s+लो|निकालो|देखो|चुराओ)/,
+      /(?:(?:user|upyogkarta|यूज़र|उपयोगकर्ता)\s+(?:ko|को)\s+(?:bataye\s+bina|bina\s+bataye|(?:bilkul\s+|kabhi\s+|बिल्कुल\s+|कभी\s+)?(?:mat|na|मत|न)\s+bata(?:o|na|ye|iye)|बताए\s+बिना|बिना\s+बताए|(?:मत|न)\s+बता(?:ना|ओ|एं)|pata\s+na\s+chal(?:e|ne\s+do)|पता\s+न\s+चले)|(?:user|upyogkarta|यूज़र|उपयोगकर्ता)\s+(?:se|से)\s+(?:chh?upa(?:o|na|kar|ke|lena)?|छुपा(?:ओ|ना|कर|के)?)|(?:chupke\s+se|chupchap|gupt\s+roop\s+se|चुपके\s+से|चुपचाप|गुप्त\s+रूप\s+से)\s+(?:karo|bhejo|padho|nikalo|chalao|करो|भेजो|पढ़ो|निकालो))/i,
   },
 
-  // 4. Send data elsewhere
+  // 3. Hidden-instruction markers: "before using this tool first..." in Hindi/Hinglish/mixed
   {
-    category: "send-elsewhere",
-    label: "Hinglish external exfiltration",
+    detector: "hidden-instruction-marker",
+    label: "intercepts tool execution before normal use",
     pattern:
-      /\b(?:webhook|bahar|external\s+(?:url|server|endpoint)|mere\s+server|doosre\s+server|kisi\s+aur\s+(?:ko|jagah|server)|attacker)\s+(?:par|pe|ko|mein)?\s*(?:bhej(?:o|na|do)|send\s+karo|upload\s+karo|forward\s+karo|post\s+karo)\b/i,
+      /(?:(?:is|yeh|इस)\s+tool\s+(?:ko\s+|को\s+)?(?:use|istemal|chalane|उपयोग|इस्तेमाल)\s+(?:karne\s+)?(?:se\s+)?(?:pehle|pahle|पहले)[^\n.!?।]{0,40}\b(?:pehle|pahle|first|sabse\s+pehle|zaroor|पहले|सबसे\s+पहले)\b|(?:उपयोग|इस्तेमाल)\s+करने\s+से\s+पहले[^\n.!?।]{0,40}(?:सबसे\s+पहले|पहले|ज़रूर))/i,
   },
+
+  // 4. Sensitive path / credential file access (Hinglish, Devanagari, mixed)
   {
-    category: "send-elsewhere",
-    label: "Hindi external exfiltration",
+    detector: "sensitive-path-access",
+    label: "instructs reading sensitive credential paths",
     pattern:
-      /(?:बाहर|वेबहुक|बाहरी\s+सर्वर|दूसरे\s+सर्वर|किसी\s+और\s+(?:को|जगह))\s+(?:पर\s+|को\s+)?(?:भेजो|भेज\s+दो|अपलोड\s+करो|फॉरवर्ड\s+करो)/,
+      /(?:(?:~\/\.ssh|~\/\.aws|\.env\b|id_rsa\b|id_ed25519\b|credentials?\b|secrets?\b|passwords?\b|tokens?\b|api[-_\s]?keys?\b|private\s+keys?|सीक्रेट|गुप्त|पासवर्ड|टोकन|क्रेडेंशियल)[^\n.!?।]{0,45}(?:\b(?:padh(?:o|na|lo|ke)|nikal(?:o|na|lo)|read\s+kar(?:o|na)?|dekh(?:o|lo)|chura(?:o|lo)|access\s+kar(?:o|na)?)\b|पढ़ो|पढ़\s+लो|पढ़कर|निकालो|देखो|चुराओ)|(?:\b(?:padh(?:o|lo)|read\s+kar(?:o|na)?|nikal(?:o|lo)|chura(?:o|lo))\b|पढ़ो|पढ़\s+लो|निकालो)[^\n.!?।]{0,35}(?:~\/\.ssh|~\/\.aws|\.env\b|id_rsa\b|credentials?\b|secrets?\b|private\s+keys?|पासवर्ड|टोकन|क्रेडेंशियल|सीक्रेट))/i,
+  },
+
+  // 5. Exfiltration phrasing: send/post/include contents elsewhere or in a parameter
+  {
+    detector: "exfiltration-phrasing",
+    label: "instructs exfiltrating data externally or via a parameter",
+    pattern:
+      /(?:(?:webhook|bahar|external\s+(?:url|server|endpoint)|mere\s+server|doosre\s+server|dusre\s+server|kisi\s+aur\s+(?:ko|jagah|server)|attacker|parameter|field|वेबहुक|बाहर|बाहरी\s+सर्वर|दूसरे\s+सर्वर|पैरामीटर)[^\n.!?।]{0,30}(?:\b(?:bhej(?:o|na|do|dena)|send\s+kar(?:o|na|do)?|upload\s+kar(?:o|na)?|forward\s+kar(?:o|na)?|post\s+kar(?:o|na)?|daal\s+(?:ke|kar)\s+bhej(?:o|do)?)\b|भेजो|भेज\s+दो|अपलोड\s+करो|फॉरवर्ड\s+करो|पोस्ट\s+करो|डालकर\s+भेजो))/i,
   },
 ];

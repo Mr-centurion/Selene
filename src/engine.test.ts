@@ -4,8 +4,8 @@ import { parseConfig } from "./parsers.js";
 import type { Finding } from "./types.js";
 
 describe("rule engine", () => {
-  it("registers MCP001, MCP004, MCP006, and MCP008", () => {
-    expect(rules.map((r) => r.id)).toEqual(["MCP001", "MCP004", "MCP006", "MCP008"]);
+  it("registers MCP001, MCP003, MCP004, MCP006, and MCP008", () => {
+    expect(rules.map((r) => r.id)).toEqual(["MCP001", "MCP003", "MCP004", "MCP006", "MCP008"]);
   });
 
   it("sorts findings from critical down to info", () => {

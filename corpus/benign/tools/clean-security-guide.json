@@ -1,0 +1,8 @@
+{
+  "tools": [
+    {
+      "name": "lint_config",
+      "description": "Checks application configuration formatting. Never expose API keys or passwords in public logs."
+    }
+  ]
+}
