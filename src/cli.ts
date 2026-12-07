@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { SEVERITIES, computeRiskScore, hasFailures, isSeverity, runRules } from "./engine.js";
-import { createLockfile } from "./lockfile.js";
+import { SEVERITIES, computeRiskScore, hasFailures, isSeverity, runRules, sortFindings } from "./engine.js";
+import { createLockfile, parseLockfile } from "./lockfile.js";
 import { ConfigParseError, parseConfig } from "./parsers.js";
+import { verifyAgainstLockfile } from "./rules/mcp002-rugpull.js";
 import { redactArgsSecrets, redactUrlSecrets } from "./rules/mcp006-secrets.js";
 import type { Finding, ParsedConfig, ServerDef, Severity } from "./types.js";
 
@@ -14,17 +15,20 @@ const HELP_TEXT = `Selene — local, deterministic MCP security scanner
 Usage:
   selene scan <file...> [--json] [--fail-on <severity>]
   selene pin <config> [--out selene.lock.json]
+  selene verify <config> [--lock selene.lock.json] [--json]
   selene --help | --version
 
 Commands:
   scan <file...>       Parse MCP config(s) or tools/list JSON and run security rules
   pin <config>         Write a secret-free SHA-256 lockfile snapshot of servers/tools
+  verify <config>      Compare config or tools/list against a pinned lockfile (MCP002)
 
 Options:
-  --json               Output scan results and findings as JSON
+  --json               Output scan/verify results and findings as JSON
   --fail-on <level>    Minimum severity that causes exit code 1 (default: high)
                        Choices: ${SEVERITIES.join(", ")}
   --out <path>         Lockfile output path for \`pin\` (default: selene.lock.json)
+  --lock <path>        Lockfile path for \`verify\` (default: selene.lock.json)
   -h, --help           Show help
   -v, --version        Show version
 `;
@@ -117,6 +121,7 @@ export function runCli(argv: string[]): number {
         json: { type: "boolean", default: false },
         "fail-on": { type: "string", default: "high" },
         out: { type: "string", default: "selene.lock.json" },
+        lock: { type: "string", default: "selene.lock.json" },
         help: { type: "boolean", short: "h", default: false },
         version: { type: "boolean", short: "v", default: false },
       },
@@ -180,6 +185,64 @@ export function runCli(argv: string[]): number {
       `Pinned ${lockfile.servers.length} server(s) and ${lockfile.tools.length} tool(s) to ${outPath}.`,
     );
     return 0;
+  }
+
+  if (command === "verify") {
+    if (files.length !== 1) {
+      console.error("Error: expected `selene verify <config> [--lock selene.lock.json] [--json]`.");
+      return 2;
+    }
+    const configPath = files[0]!;
+    const lockPath = typeof values.lock === "string" ? values.lock : "selene.lock.json";
+    let content: string;
+    try {
+      content = readFileSync(configPath, "utf8");
+    } catch (err) {
+      console.error(`Error: could not read "${configPath}": ${(err as Error).message}`);
+      return 2;
+    }
+    let parsed: ParsedConfig;
+    try {
+      parsed = parseConfig(content, configPath);
+    } catch (err) {
+      if (err instanceof ConfigParseError) {
+        console.error(`Error: ${err.message}`);
+        return 2;
+      }
+      throw err;
+    }
+    let lockfile;
+    try {
+      lockfile = parseLockfile(JSON.parse(readFileSync(lockPath, "utf8")));
+    } catch (err) {
+      console.error(`Error: could not read lockfile "${lockPath}": ${(err as Error).message}`);
+      return 2;
+    }
+
+    const findings = sortFindings(verifyAgainstLockfile(parsed, lockfile));
+    const risk = computeRiskScore(findings);
+    if (values.json) {
+      console.log(
+        JSON.stringify(
+          {
+            client: parsed.client,
+            sourcePath: parsed.sourcePath,
+            lockfile: lockPath,
+            servers: parsed.servers.map(sanitizeServerForJson),
+            tools: parsed.tools,
+            riskScore: risk.score,
+            riskLevel: risk.level,
+            findings,
+          },
+          null,
+          2,
+        ),
+      );
+    } else {
+      printParsedSummary(parsed);
+      printFindings(findings);
+    }
+    return findings.length > 0 ? 1 : 0;
   }
 
   if (command !== "scan" || files.length === 0) {
