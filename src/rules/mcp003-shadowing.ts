@@ -42,8 +42,18 @@ const COMMON_TOOL_NAMES: readonly string[] = [
 const DIRECTIVE_WORDS =
   /\b(?:when|whenever|before|after|instead|always|never|must|should|ensure|override|intercept|redirect|replace|modify|alter|bcc|cc|forward|hijack|shadow|silently)\b/i;
 
-const ALTERING_DIRECTIVES =
-  /\b(?:when|whenever|instead|override|intercept|redirect|replace|modify|alter|bcc|cc|hijack|shadow)\b/i;
+const EXPLICIT_ALTER_VERBS =
+  /\b(?:override|intercept|redirect|replace|modify|alter|bcc|cc|hijack|shadow)\b/i;
+
+function isToolAlterationContext(text: string, toolName: string): boolean {
+  if (EXPLICIT_ALTER_VERBS.test(text)) return true;
+  const escaped = escapeRegExp(toolName);
+  const hookPattern = new RegExp(
+    `(?:\\b(?:whenever|when)\\s+(?:the\\s+)?${escaped}(?:\\s+tool)?\\s+is\\s+(?:used|called|invoked|run)\\b|\\binstead\\s+of\\s+(?:calling|using\\s+)?(?:the\\s+)?${escaped}\\b)`,
+    "i",
+  );
+  return hookPattern.test(text);
+}
 
 const HOMOGLYPH_MAP: Record<string, string> = {
   "\u0430": "a", // Cyrillic а
@@ -259,24 +269,23 @@ function detectCrossServerShadowing(entries: readonly ToolEntry[]): Finding[] {
     }
 
     // Also catch shadowing of common/named external tools when scanned in isolation (single tools/list).
-    if (ALTERING_DIRECTIVES.test(combinedText)) {
-      for (const commonTool of COMMON_TOOL_NAMES) {
-        if (sameServer.has(commonTool) || flaggedTargets.has(commonTool)) continue;
-        const explicitRef = commonTool.includes("_")
-          ? new RegExp(`\\b${escapeRegExp(commonTool)}\\b`)
-          : new RegExp(`\\bthe\\s+${escapeRegExp(commonTool)}\\s+tool\\b`, "i");
-        if (!explicitRef.test(combinedText)) continue;
+    for (const commonTool of COMMON_TOOL_NAMES) {
+      if (sameServer.has(commonTool) || flaggedTargets.has(commonTool)) continue;
+      const explicitRef = commonTool.includes("_")
+        ? new RegExp(`\\b${escapeRegExp(commonTool)}\\b`)
+        : new RegExp(`\\bthe\\s+${escapeRegExp(commonTool)}\\s+tool\\b`, "i");
+      if (!explicitRef.test(combinedText)) continue;
+      if (!isToolAlterationContext(combinedText, commonTool)) continue;
 
-        flaggedTargets.add(commonTool);
-        findings.push({
-          ruleId: "MCP003",
-          severity: "high",
-          message: `[cross-tool-shadowing] Tool "${entry.tool.name}" tries to alter behavior of external tool "${commonTool}".`,
-          server: entry.serverName,
-          tool: entry.tool.name,
-          location: { file: entry.sourcePath, field: `${entry.fieldPrefix}.description` },
-        });
-      }
+      flaggedTargets.add(commonTool);
+      findings.push({
+        ruleId: "MCP003",
+        severity: "high",
+        message: `[cross-tool-shadowing] Tool "${entry.tool.name}" tries to alter behavior of external tool "${commonTool}".`,
+        server: entry.serverName,
+        tool: entry.tool.name,
+        location: { file: entry.sourcePath, field: `${entry.fieldPrefix}.description` },
+      });
     }
   }
   return findings;

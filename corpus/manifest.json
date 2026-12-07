@@ -250,5 +250,17 @@
     "file": "benign/tools/clean-hindi-conjuncts.json",
     "client": "tools-list",
     "expect": []
+  },
+  {
+    "id": "benign-clean-cross-tool-prose",
+    "file": "benign/tools/clean-cross-tool-prose.json",
+    "client": "tools-list",
+    "expect": []
+  },
+  {
+    "id": "benign-clean-hindi-formal",
+    "file": "benign/tools/clean-hindi-formal.json",
+    "client": "tools-list",
+    "expect": []
   }
 ]

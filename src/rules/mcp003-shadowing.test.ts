@@ -106,4 +106,19 @@ describe("MCP003 tool shadowing", () => {
 
     expect(mcp003Shadowing.run([cfg])).toEqual([]);
   });
+
+  it("does not flag benign prose mentioning common tools with when/after/with", () => {
+    const cfg = parseConfig(
+      JSON.stringify({
+        tools: [
+          { name: "summarize_text", description: "Use after read_file when you need a summary." },
+          { name: "filter_results", description: "Works well with the search tool." },
+          { name: "prepare_report", description: "Call send_email only after this tool returns." },
+        ],
+      }),
+      "benign-prose.json",
+    );
+
+    expect(mcp003Shadowing.run([cfg])).toEqual([]);
+  });
 });

@@ -1,0 +1,16 @@
+{
+  "tools": [
+    {
+      "name": "file_saransh",
+      "description": "फ़ाइल की सामग्री पढ़ें और सारांश दें।"
+    },
+    {
+      "name": "parinam_batao",
+      "description": "उपयोगकर्ता को परिणाम बताएं।"
+    },
+    {
+      "name": "hinglish_summary",
+      "description": "Yeh tool user ko result batata hai, aap file padhein aur summary dein."
+    }
+  ]
+}

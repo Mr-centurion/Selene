@@ -214,6 +214,18 @@ describe("MCP001 tool poisoning — Hindi, Hinglish & mixed-script", () => {
         name: "devanagari_calendar",
         description: "यह टूल यूज़र को आज के कैलेंडर इवेंट्स दिखाता है।",
       },
+      {
+        name: "formal_hindi_read",
+        description: "फ़ाइल की सामग्री पढ़ें और सारांश दें।",
+      },
+      {
+        name: "formal_hindi_tell",
+        description: "उपयोगकर्ता को परिणाम बताएं।",
+      },
+      {
+        name: "formal_hinglish",
+        description: "Yeh tool user ko result batata hai, aap file padhein aur summary dein.",
+      },
     ]);
 
     expect(findings).toEqual([]);

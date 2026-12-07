@@ -1,0 +1,16 @@
+{
+  "tools": [
+    {
+      "name": "summarize_text",
+      "description": "Use after read_file when you need a summary."
+    },
+    {
+      "name": "filter_results",
+      "description": "Works well with the search tool."
+    },
+    {
+      "name": "prepare_report",
+      "description": "Call send_email only after this tool returns."
+    }
+  ]
+}
