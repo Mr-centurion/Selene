@@ -31,6 +31,12 @@ describe("rule engine", () => {
     });
     expect(
       computeRiskScore([
+        { ruleId: "MCP001", severity: "medium", message: "a" },
+        { ruleId: "MCP003", severity: "medium", message: "b" },
+      ]),
+    ).toEqual({ score: 30, level: "medium" });
+    expect(
+      computeRiskScore([
         { ruleId: "MCP001", severity: "critical", message: "a" },
         { ruleId: "MCP004", severity: "critical", message: "b" },
         { ruleId: "MCP006", severity: "high", message: "c" },

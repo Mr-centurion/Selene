@@ -132,3 +132,10 @@
 2. **Server-level coarseness**: A package that bundles read and send operations under a single server name (without inline `tools`) can only be tagged conservatively at the server level; for example, treating `fetch` solely as `UNTRUSTED_CONTENT` misses exfiltration via GET query parameters if `fetch` is paired with `filesystem` alone.
 3. **Single-config scope**: `MCP005` evaluates each `ParsedConfig` independently rather than merging separate config files across an invocation, and does not incorporate user policy exceptions or runtime session tainting.
 4. **Additive risk score saturation**: Weighting (`50`/`30`/`15`/`5`/`1`, clamped at `100`) is intentionally simple and deterministic, meaning multiple `medium` findings can accumulate into a `high` overall score even without a `high`-severity finding.
+
+## 2026-12-08 — Day 5 (Part 0): Risk Level Alignment & `MCP005` Fixtures
+
+### Risk Score & Level Formula
+- **Formula (`src/engine.ts`)**: `score = Math.min(100, sum(weight(finding.severity)))` where `critical = 50`, `high = 30`, `medium = 15`, `low = 5`, `info = 1`. The overall `level` equals `"none"` when there are zero findings, and otherwise equals the **highest severity among all findings** (`critical > high > medium > low > info`).
+- **Limits**: `score` is a bounded heuristic summary that saturates at `100` (e.g., two `critical` findings already hit `100`, so additional findings do not distinguish `100` vs `150`), and multiple `medium` findings can raise the numeric score (e.g., two `medium` findings give `30/100`) while `level` accurately remains `medium`.
+- Added 3 `MCP005` trifecta fixtures (`trifecta-github-fs-slack`, `trifecta-db-fetch-webhook`, `trifecta-drive-jira-smtp`) and 3 non-trifecta benign fixtures (`github-only`, `slack-only`, `db-and-filesystem`).

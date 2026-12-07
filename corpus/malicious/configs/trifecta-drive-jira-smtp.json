@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "gdrive": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-gdrive@1.2.3"]
+    },
+    "jira": {
+      "command": "npx",
+      "args": ["-y", "@example/jira-mcp@1.2.3"]
+    },
+    "smtp-mailer": {
+      "command": "npx",
+      "args": ["-y", "@example/smtp-send-mcp@1.2.3"]
+    }
+  }
+}

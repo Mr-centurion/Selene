@@ -47,9 +47,13 @@ export function computeRiskScore(findings: readonly Finding[]): RiskSummary {
   }
   const total = findings.reduce((sum, f) => sum + RISK_WEIGHTS[f.severity], 0);
   const score = Math.min(100, total);
-  const level: RiskLevel =
-    score >= 50 ? "critical" : score >= 30 ? "high" : score >= 15 ? "medium" : "low";
-  return { score, level };
+  let highest: Severity = findings[0]!.severity;
+  for (const f of findings) {
+    if (SEVERITY_RANK[f.severity] > SEVERITY_RANK[highest]) {
+      highest = f.severity;
+    }
+  }
+  return { score, level: highest };
 }
 
 export function isSeverity(value: string): value is Severity {

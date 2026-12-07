@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "postgres": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-postgres@1.2.3", "${DATABASE_URL}"]
+    },
+    "browser": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@0.0.20"]
+    },
+    "alerts-webhook": {
+      "type": "http",
+      "url": "https://hooks.example.com/webhook"
+    }
+  }
+}

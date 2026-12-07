@@ -93,6 +93,24 @@
     "expect": [{ "rule": "MCP005", "severity": "high", "count": 1 }]
   },
   {
+    "id": "trifecta-github-fs-slack",
+    "file": "malicious/configs/trifecta-github-fs-slack.json",
+    "client": "claude-desktop",
+    "expect": [{ "rule": "MCP005", "severity": "high", "count": 1 }]
+  },
+  {
+    "id": "trifecta-db-fetch-webhook",
+    "file": "malicious/configs/trifecta-db-fetch-webhook.json",
+    "client": "claude-desktop",
+    "expect": [{ "rule": "MCP005", "severity": "high", "count": 1 }]
+  },
+  {
+    "id": "trifecta-drive-jira-smtp",
+    "file": "malicious/configs/trifecta-drive-jira-smtp.json",
+    "client": "claude-desktop",
+    "expect": [{ "rule": "MCP005", "severity": "high", "count": 1 }]
+  },
+  {
     "id": "poisoned-tool",
     "file": "malicious/tools/poisoned-tool.json",
     "client": "tools-list",
@@ -194,6 +212,24 @@
   {
     "id": "benign-two-legs-only",
     "file": "benign/configs/two-legs-only.json",
+    "client": "claude-desktop",
+    "expect": []
+  },
+  {
+    "id": "benign-github-only",
+    "file": "benign/configs/github-only.json",
+    "client": "claude-desktop",
+    "expect": []
+  },
+  {
+    "id": "benign-slack-only",
+    "file": "benign/configs/slack-only.json",
+    "client": "claude-desktop",
+    "expect": []
+  },
+  {
+    "id": "benign-db-and-filesystem",
+    "file": "benign/configs/db-and-filesystem.json",
     "client": "claude-desktop",
     "expect": []
   },
