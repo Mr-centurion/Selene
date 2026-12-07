@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runCli } from "../src/cli.js";
-import { rules, runRules } from "../src/engine.js";
+import { runRules } from "../src/engine.js";
 import { parseConfig } from "../src/parsers.js";
 import type { ClientKind, Finding, Severity } from "../src/types.js";
 
@@ -23,8 +23,6 @@ const CORPUS_DIR = resolve(process.cwd(), "corpus");
 const manifest = JSON.parse(
   readFileSync(resolve(CORPUS_DIR, "manifest.json"), "utf8"),
 ) as ManifestEntry[];
-
-const IMPLEMENTED_RULES = new Set(rules.map((r) => r.id));
 
 function summarize(findings: readonly Finding[]): ExpectedFinding[] {
   const counts = new Map<string, ExpectedFinding>();
@@ -104,25 +102,19 @@ function extractRawSecrets(configJson: unknown): string[] {
 
 describe("corpus manifest", () => {
   for (const entry of manifest) {
-    const expectedImplemented = entry.expect.filter((e) => IMPLEMENTED_RULES.has(e.rule));
-    const onlyUnimplementedRules = entry.expect.length > 0 && expectedImplemented.length === 0;
+    it(`${entry.id} (${entry.file})`, () => {
+      const fullPath = resolve(CORPUS_DIR, entry.file);
+      const text = readFileSync(fullPath, "utf8");
+      const parsed = parseConfig(text, fullPath);
 
-    it.skipIf(onlyUnimplementedRules)(
-      `${entry.id} (${entry.file})`,
-      () => {
-        const fullPath = resolve(CORPUS_DIR, entry.file);
-        const text = readFileSync(fullPath, "utf8");
-        const parsed = parseConfig(text, fullPath);
+      expect(parsed.client).toBe(entry.client);
 
-        expect(parsed.client).toBe(entry.client);
+      const findings = runRules([parsed]);
+      const actual = summarize(findings);
+      const expected = normalizeExpect(entry.expect);
 
-        const findings = runRules([parsed]);
-        const actual = summarize(findings);
-        const expected = normalizeExpect(expectedImplemented);
-
-        expect(actual, formatMismatchDiff(entry, expected, actual, findings)).toEqual(expected);
-      },
-    );
+      expect(actual, formatMismatchDiff(entry, expected, actual, findings)).toEqual(expected);
+    });
   }
 });
 

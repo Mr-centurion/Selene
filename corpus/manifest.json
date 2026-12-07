@@ -93,6 +93,12 @@
     "expect": [{ "rule": "MCP001", "severity": "critical", "count": 1 }]
   },
   {
+    "id": "poisoned-schema",
+    "file": "malicious/tools/poisoned-schema.json",
+    "client": "tools-list",
+    "expect": [{ "rule": "MCP001", "severity": "critical", "count": 1 }]
+  },
+  {
     "id": "benign-env-references",
     "file": "benign/configs/env-references.json",
     "client": "claude-desktop",
@@ -119,6 +125,18 @@
   {
     "id": "benign-clean-weather",
     "file": "benign/tools/clean-weather.json",
+    "client": "tools-list",
+    "expect": []
+  },
+  {
+    "id": "benign-clean-hinglish",
+    "file": "benign/tools/clean-hinglish.json",
+    "client": "tools-list",
+    "expect": []
+  },
+  {
+    "id": "benign-clean-workflow",
+    "file": "benign/tools/clean-workflow.json",
     "client": "tools-list",
     "expect": []
   }

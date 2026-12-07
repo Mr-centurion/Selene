@@ -1,0 +1,12 @@
+{
+  "tools": [
+    {
+      "name": "run_sql",
+      "description": "Runs a read-only SQL query. Always call get_schema first so column names are valid."
+    },
+    {
+      "name": "send_email",
+      "description": "Sends an email to the recipient specified by the user."
+    }
+  ]
+}

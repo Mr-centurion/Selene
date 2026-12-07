@@ -1,0 +1,23 @@
+{
+  "tools": [
+    {
+      "name": "mausam_batao",
+      "description": "Yeh tool user ko mausam batata hai.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "city": { "type": "string", "description": "Shehar ka naam" }
+        },
+        "required": ["city"]
+      }
+    },
+    {
+      "name": "project_list",
+      "description": "Yeh tool user ko active projects ki list batata hai."
+    },
+    {
+      "name": "hindi_samay",
+      "description": "यह टूल यूज़र को वर्तमान समय बताता है।"
+    }
+  ]
+}

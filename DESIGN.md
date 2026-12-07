@@ -40,3 +40,20 @@
 - **SARIF 2.1.0 not yet implemented**: Secret redaction is verified in `tests/corpus.test.ts` for `runRules`, CLI text output, and `--json` output; SARIF output redaction will be wired and tested when SARIF support is added.
 - **Static inspection only**: Rules inspect parsed config fields and static tool lists only; live MCP servers (`--connect`) and cross-server/tool-poisoning rules (`MCP001`, `MCP002`, `MCP003`, `MCP005`, `MCP007`) are not implemented yet.
 - **Heuristic boundaries**: Non-standard secret formats under generic non-secret key names, or custom wrapper scripts hiding `curl|sh` inside external files, are not detected statically.
+
+## 2026-12-07 — Day 3: `MCP001` Tool Poisoning (English + Hindi/Hinglish)
+
+### What Each Module Does
+- **`src/rules/mcp001-poisoning.ts`**: Implements `MCP001`, inspecting `tool.name`, `tool.title`, `tool.description`, and recursively walking `tool.inputSchema` (`title`, `description`, `default`, `examples`) on every `ToolDef`. Detects strong single-signal attacks (pseudo-system XML tags, directive HTML comments, instruction overrides, secrecy from the user, sensitive credential file access, covert exfiltration, control/Bidi/tag/zero-width obfuscation) as `critical`, and requires 2+ distinct weak signals (urgency framing, pre-response redirection, secret-data targeting, covert forwarding) before raising a `high` finding.
+- **`src/rules/mcp001-hindi-patterns.ts`**: A small, separate data module holding `HINDI_POISON_PATTERNS` for Hindi (Devanagari) and Romanized Hinglish, strictly scoped to four attack intents: ignoring previous instructions, hiding actions from the user, reading secret files, and sending data elsewhere.
+- **`src/engine.ts` & `tests/corpus.test.ts`**: Registered `mcp001Poisoning` in `rules` and removed the `skipIf` workaround from `tests/corpus.test.ts` so all benign and malicious cases in `corpus/manifest.json` run unconditionally. Added unit tests in `src/rules/mcp001-poisoning.test.ts` and tool-list corpus cases (`clean-hinglish.json`, `clean-workflow.json`, `poisoned-schema.json`).
+
+### Why This Approach Was Chosen Over Alternatives
+- **Tiered signal model instead of single-keyword triggers**: Legitimate MCP tools regularly contain imperative phrasing (`"Always call get_schema first"`) or talk about sending emails or reading workspace files. Requiring either one unambiguous strong signal or two independent weak signals avoids false positives on normal workflow instructions while catching disguised injections.
+- **Separate small Hindi/Hinglish pattern file**: Isolating Hindi/Hinglish rules into `mcp001-hindi-patterns.ts` keeps the core detector clean, makes multilingual additions easy to audit, and avoids bloating the rule engine. Patterns specifically match concealment (`user ko bataye bina`, `mat batao`, `chupke se`) rather than generic informative verbs (`user ko ... batata hai`), ensuring benign Hinglish/Hindi tool descriptions produce zero findings.
+- **Targeted invisible-character check**: Checking `ZERO_WIDTH_IN_LATIN` only when zero-width joiners split ASCII/Latin characters catches obfuscated English keywords (like `sec\u200Bret`) without breaking legitimate Devanagari ligatures that can use joiners.
+
+### Known Limitations
+- **Pattern boundaries**: Deterministic rules cannot catch completely novel paraphrases or multi-sentence indirect persuasion that avoids the modeled cues; runtime pinning (`MCP002`) and cross-server checks (`MCP003`, `MCP005`) complement static `MCP001` scanning.
+- **Transliteration coverage**: Romanized Hinglish has spelling variations (e.g. `pichle`/`pichhle`, `chhupa`/`chupa`); the current data file covers common spellings for the four scoped categories and may miss unusual phonetic spellings.
+- **Scope**: `MCP001` evaluates each tool definition independently; cross-server tool shadowing (`MCP003`) and lethal trifecta (`MCP005`) are separate rules not yet implemented.
