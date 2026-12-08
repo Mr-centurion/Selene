@@ -13,11 +13,11 @@ jobs:
   mcp-security-scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Scan MCP config with Selene
+      - uses: actions/checkout@v7
+      - name: Scan benign MCP config with Selene
         uses: ./
         with:
-          target: fixtures/cursor/.cursor/mcp.json
+          target: corpus/realistic/01-filesystem.json
           fail-on: high
           sarif-file: selene.sarif
       - name: Upload SARIF to GitHub Code Scanning

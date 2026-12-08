@@ -1,5 +1,7 @@
 # Selene
 
+[![CI](https://github.com/Mr-centurion/Selene/actions/workflows/ci.yml/badge.svg)](https://github.com/Mr-centurion/Selene/actions/workflows/ci.yml)
+
 ![demo](docs/demo.gif)
 
 **Status:** `v0.1.0` — early release.
