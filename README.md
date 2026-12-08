@@ -12,9 +12,18 @@ pnpm build
 
 node dist/cli.js scan fixtures/cursor/.cursor/mcp.json
 node dist/cli.js scan fixtures/vscode/.vscode/mcp.json --format sarif > selene.sarif
+node dist/cli.js scan fixtures/cursor/.cursor/mcp.json --format html --out selene-report.html
 node dist/cli.js pin fixtures/cursor/.cursor/mcp.json --out selene.lock.json
-node dist/cli.js verify fixtures/cursor/.cursor/mcp.json --lock selene.lock.json
+node dist/cli.js verify fixtures/cursor/.cursor/mcp.json --lock selene.lock.json --format html --out verify-report.html
 ```
+
+## Sample HTML Reports
+
+Self-contained HTML reports (`--format html`, light/dark CSS via `prefers-color-scheme`, zero scripts or network calls):
+
+- [Lethal Trifecta Report](docs/samples/trifecta-report.html) (`corpus/malicious/configs/trifecta-github-fs-slack.json`)
+- [Hinglish Tool Poisoning Report](docs/samples/hinglish-poisoning-report.html) (`corpus/malicious/tools/poisoned-hinglish.json`)
+- [Clean Config Report](docs/samples/clean-report.html) (`corpus/benign/configs/local-http-and-pinned.json`)
 
 ## GitHub Action
 

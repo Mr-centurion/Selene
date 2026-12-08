@@ -174,3 +174,18 @@
 ### Realistic Corpus Pass & Known Limitations
 - **False-positive pass**: All 10 synthetic configs in `corpus/realistic/` were given explicit pre-scan expectations before running `node dist/cli.js scan --format json`. All 10 matched expectations cleanly (`7` clean with score `0`, `3` intentional unpinned `MCP008` findings on `02-github.json`, `06-brave-search.json`, and `10-mixed-multi-server.json`, and zero false `MCP005`/`MCP006`/`MCP007` alerts on `${PGPASSWORD}`, `${input:...}`, HTTPS headers, Docker flags, or mixed read+docs servers).
 - **Known limits**: `data/advisories.json` is a small, hand-maintained offline file—not a replacement for OSV/NVD/GitHub Advisory feeds. Package extraction targets `npx`/`bunx`/`uvx`/`pipx`, so custom wrapper scripts or `docker` containers without inline metadata are not matched by `MCP007` advisories, and edit-distance typosquatting only guards against lookalikes of the 13 official `@modelcontextprotocol/server-*` names.
+
+## 2026-12-08 — Self-Contained HTML Reports (`--format html`)
+
+### What Each Module Does
+- **`src/html.ts`**: Implements `toHtml` and `escapeHtml`, generating a single self-contained HTML5 report for both `selene scan` and `selene verify`. Includes a header (`sourcePath`, `client`, optional `lockfile`, `riskLevel`, `riskScore`), severity summary counters, findings grouped by severity as cards (`ruleId`, rule title, message, server/tool, location, and rule-specific `"What to do next"` guidance), a clean `"No findings"` empty state, a servers table using `formatServerTarget` (`redactArgsSecrets` / `redactUrlSecrets`, never exposing `env` or `headers` values), and a tools table when `tools/list` or inline server tools are present.
+- **`src/cli.ts`**: Added `"html"` to `--format` on `scan` and `verify` and updated `--out` so `scan`/`verify --format html` writes to stdout by default or to a file when `--out <path>` is passed (while `pin` still defaults `--out` to `selene.lock.json`).
+- **`docs/samples/`**: Generated static sample HTML reports for a lethal trifecta config (`trifecta-report.html`), Hinglish tool poisoning (`hinglish-poisoning-report.html`), and a clean multi-server config (`clean-report.html`).
+
+### Why This Approach Was Chosen Over Alternatives
+- **Zero-JS HTML + inline CSS + strict CSP (`default-src 'none'; style-src 'unsafe-inline'`)**: Security reports frequently render untrusted strings authored by third-party MCP servers (malicious tool names, poisoning descriptions, weird paths). Omitting `<script>` tags entirely, escaping `& < > " '` via `escapeHtml` on every dynamic field, rendering URLs inside `<code>` rather than `<a href>`, and locking down the document with `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">` provides defense-in-depth against stored XSS and eliminates external network requests (including external fonts or images).
+- **CSS `prefers-color-scheme` light/dark support**: Using CSS custom properties (`--bg`, `--surface`, severity palette) under `@media (prefers-color-scheme: dark)` adapts automatically to viewer theme preferences with zero JavaScript.
+
+### Known Limitations
+- **Static report layout**: Without JavaScript, there is no interactive client-side search/filter/sort toggle inside the browser; grouping is fixed by severity (`critical` down to `info`).
+- **CSP compatibility with inline styles**: `style-src 'unsafe-inline'` is required because the single-file output embeds its `<style>` block inline; external CSS hashes would make diffs brittle across edits.

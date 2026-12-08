@@ -2,6 +2,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { SEVERITIES, computeRiskScore, hasFailures, isSeverity, runRules, sortFindings } from "./engine.js";
+import { formatServerTarget, toHtml } from "./html.js";
 import { createLockfile, parseLockfile } from "./lockfile.js";
 import { ConfigParseError, parseConfig } from "./parsers.js";
 import { verifyAgainstLockfile } from "./rules/mcp002-rugpull.js";
@@ -10,15 +11,15 @@ import { toSarif } from "./sarif.js";
 import type { Finding, ParsedConfig, ServerDef, Severity } from "./types.js";
 
 const VERSION = "0.1.0";
-const FORMATS = ["text", "json", "sarif"] as const;
+const FORMATS = ["text", "json", "sarif", "html"] as const;
 type OutputFormat = (typeof FORMATS)[number];
 
 const HELP_TEXT = `Selene — local, deterministic MCP security scanner
 
 Usage:
-  selene scan <file...> [--format text|json|sarif] [--json] [--fail-on <severity>]
+  selene scan <file...> [--format text|json|sarif|html] [--out <path>] [--json] [--fail-on <severity>]
   selene pin <config> [--out selene.lock.json]
-  selene verify <config> [--lock selene.lock.json] [--format text|json|sarif] [--json]
+  selene verify <config> [--lock selene.lock.json] [--format text|json|sarif|html] [--out <path>] [--json]
   selene --help | --version
 
 Commands:
@@ -27,11 +28,11 @@ Commands:
   verify <config>      Compare config or tools/list against a pinned lockfile (MCP002)
 
 Options:
-  --format <format>    Output format: text, json, or sarif (default: text)
+  --format <format>    Output format: text, json, sarif, or html (default: text)
   --json               Shorthand for --format json
   --fail-on <level>    Minimum severity that causes exit code 1 (default: high)
                        Choices: ${SEVERITIES.join(", ")}
-  --out <path>         Lockfile output path for \`pin\` (default: selene.lock.json)
+  --out <path>         Output path for \`pin\` (default: selene.lock.json) or \`--format html\`
   --lock <path>        Lockfile path for \`verify\` (default: selene.lock.json)
   -h, --help           Show help
   -v, --version        Show version
@@ -50,15 +51,13 @@ function sanitizeServerForJson(server: ServerDef): Omit<ServerDef, "env" | "head
   };
 }
 
-function formatServerTarget(server: ServerDef): string {
-  if (server.command !== undefined) {
-    const safeArgs = server.args !== undefined ? redactArgsSecrets(server.args) : [];
-    return [server.command, ...safeArgs].join(" ");
+function emitHtmlReport(html: string, outPath: string | undefined): void {
+  if (outPath !== undefined) {
+    writeFileSync(outPath, html, "utf8");
+    console.log(`Wrote HTML report to ${outPath}.`);
+  } else {
+    console.log(html.trimEnd());
   }
-  if (server.url !== undefined) {
-    return redactUrlSecrets(server.url);
-  }
-  return "(no command or url)";
 }
 
 function formatFindingLocation(finding: Finding): string {
@@ -125,7 +124,7 @@ export function runCli(argv: string[]): number {
         format: { type: "string" },
         json: { type: "boolean", default: false },
         "fail-on": { type: "string", default: "high" },
-        out: { type: "string", default: "selene.lock.json" },
+        out: { type: "string" },
         lock: { type: "string", default: "selene.lock.json" },
         help: { type: "boolean", short: "h", default: false },
         version: { type: "boolean", short: "v", default: false },
@@ -173,6 +172,12 @@ export function runCli(argv: string[]): number {
   const failOn: Severity = failOnRaw;
 
   const [command, ...files] = positionals;
+  const outArg = typeof values.out === "string" ? values.out : undefined;
+  if ((command === "scan" || command === "verify") && outArg !== undefined && format !== "html") {
+    console.error("Error: --out on `scan` or `verify` requires `--format html`.");
+    return 2;
+  }
+
   if (command === "pin") {
     if (files.length !== 1) {
       console.error("Error: expected `selene pin <config> [--out selene.lock.json]`.");
@@ -239,7 +244,16 @@ export function runCli(argv: string[]): number {
 
     const findings = sortFindings(verifyAgainstLockfile(parsed, lockfile));
     const risk = computeRiskScore(findings);
-    if (format === "sarif") {
+    if (format === "html") {
+      const html = toHtml({
+        configs: [parsed],
+        findings,
+        version: VERSION,
+        mode: "verify",
+        lockfile: lockPath,
+      });
+      emitHtmlReport(html, outArg);
+    } else if (format === "sarif") {
       console.log(JSON.stringify(toSarif(findings, { version: VERSION }), null, 2));
     } else if (format === "json") {
       console.log(
@@ -295,7 +309,15 @@ export function runCli(argv: string[]): number {
   const findings = runRules(configs);
   const risk = computeRiskScore(findings);
 
-  if (format === "sarif") {
+  if (format === "html") {
+    const html = toHtml({
+      configs,
+      findings,
+      version: VERSION,
+      mode: "scan",
+    });
+    emitHtmlReport(html, outArg);
+  } else if (format === "sarif") {
     console.log(JSON.stringify(toSarif(findings, { version: VERSION }), null, 2));
   } else if (format === "json") {
     const payload =
