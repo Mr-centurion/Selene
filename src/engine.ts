@@ -3,6 +3,7 @@ import { mcp003Shadowing } from "./rules/mcp003-shadowing.js";
 import { mcp004Scope } from "./rules/mcp004-scope.js";
 import { mcp005Trifecta } from "./rules/mcp005-trifecta.js";
 import { mcp006Secrets } from "./rules/mcp006-secrets.js";
+import { mcp007Advisories } from "./rules/mcp007-advisories.js";
 import { mcp008Sources } from "./rules/mcp008-sources.js";
 import type { Finding, ParsedConfig, Rule, Severity } from "./types.js";
 
@@ -23,6 +24,7 @@ export const rules: readonly Rule[] = [
   mcp004Scope,
   mcp005Trifecta,
   mcp006Secrets,
+  mcp007Advisories,
   mcp008Sources,
 ];
 

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "files": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesysten@1.2.3", "/Users/dev/work"]
+    }
+  }
+}

@@ -111,6 +111,24 @@
     "expect": [{ "rule": "MCP005", "severity": "high", "count": 1 }]
   },
   {
+    "id": "advisory-postmark",
+    "file": "malicious/configs/advisory-postmark.json",
+    "client": "claude-desktop",
+    "expect": [{ "rule": "MCP007", "severity": "critical", "count": 1 }]
+  },
+  {
+    "id": "advisory-mcp-remote",
+    "file": "malicious/configs/advisory-mcp-remote.json",
+    "client": "claude-desktop",
+    "expect": [{ "rule": "MCP007", "severity": "high", "count": 1 }]
+  },
+  {
+    "id": "advisory-typosquat",
+    "file": "malicious/configs/advisory-typosquat.json",
+    "client": "claude-desktop",
+    "expect": [{ "rule": "MCP007", "severity": "high", "count": 1 }]
+  },
+  {
     "id": "poisoned-tool",
     "file": "malicious/tools/poisoned-tool.json",
     "client": "tools-list",
@@ -230,6 +248,12 @@
   {
     "id": "benign-db-and-filesystem",
     "file": "benign/configs/db-and-filesystem.json",
+    "client": "claude-desktop",
+    "expect": []
+  },
+  {
+    "id": "benign-advisory-fixed-mcp-remote",
+    "file": "benign/configs/advisory-fixed-mcp-remote.json",
     "client": "claude-desktop",
     "expect": []
   },

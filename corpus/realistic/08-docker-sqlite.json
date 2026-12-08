@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "sqlite": {
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "-v",
+        "/Users/dev/data:/data",
+        "ghcr.io/example/mcp-sqlite:1.2.3",
+        "--db-path",
+        "/data/app.db"
+      ]
+    }
+  }
+}

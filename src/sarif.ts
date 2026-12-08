@@ -77,6 +77,7 @@ const DEFAULT_RULE_SEVERITY: Record<string, Severity> = {
   MCP004: "high",
   MCP005: "high",
   MCP006: "high",
+  MCP007: "high",
   MCP008: "high",
 };
 
