@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -119,5 +119,34 @@ describe("lockfile & selene pin", () => {
     expect(parsedLock.version).toBe(1);
     expect(parsedLock.servers).toHaveLength(1);
     expect(parsedLock.servers[0]?.name).toBe("browser");
+  });
+
+  it("ignores rotating a secret in args because server hash uses redacted canonical form, while flagging command changes", () => {
+    const dir = mkdtempSync(join(tmpdir(), "selene-rotate-"));
+    temps.push(dir);
+    const cfgPath = join(dir, ".mcp.json");
+    const lockPath = join(dir, "selene.lock.json");
+
+    const makeCfg = (command: string, token: string) =>
+      JSON.stringify({
+        mcpServers: {
+          proxy: {
+            command,
+            args: ["dist/proxy.js", "-H", `Authorization: Bearer ${token}`],
+          },
+        },
+      });
+
+    writeFileSync(cfgPath, makeCfg("node", "FAKE_secret_alpha_1234567890"));
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    expect(runCli(["pin", cfgPath, "--out", lockPath])).toBe(0);
+
+    // Rotate the secret in args: redacted canonical hash stays identical -> clean verify (exit 0)
+    writeFileSync(cfgPath, makeCfg("node", "FAKE_secret_omega_0987654321"));
+    expect(runCli(["verify", cfgPath, "--lock", lockPath])).toBe(0);
+
+    // Change the command: hash drifts -> MCP002 (exit 1)
+    writeFileSync(cfgPath, makeCfg("bun", "FAKE_secret_omega_0987654321"));
+    expect(runCli(["verify", cfgPath, "--lock", lockPath])).toBe(1);
   });
 });
