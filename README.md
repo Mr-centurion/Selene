@@ -1,14 +1,20 @@
 # Selene
 
+![demo](docs/demo.gif)
+
+**Status:** `v0.1.0` — early release.
+
 Local, deterministic CLI security scanner for Model Context Protocol (MCP) configurations and `tools/list` definitions.
 
 - **No LLM calls, no network calls, no telemetry.**
 - **CLI-only** (`scan`, `pin`, `verify`) with Text, JSON, SARIF 2.1.0, and self-contained HTML outputs.
 - **Supported inputs:** Claude Desktop, Claude Code (`.mcp.json`), Cursor, VS Code (`.vscode/mcp.json`, `"servers"` key, JSONC), Windsurf, and raw `tools/list` JSON.
+- **Evaluation ([docs/EVAL.md](docs/EVAL.md)):** Passes `112` corpus cases (`65` malicious, `47` benign: `56` in `corpus/`, `46` in independent `corpus-starter/` which initially scored `43/45` active cases before two rule fixes, and `10` synthetic configs in `corpus/realistic/`) with `68` rule-level TP, `0` FP, and `0` FN.
 
 ## Why Selene?
 
-MCP clients routinely connect AI assistants to local filesystems, source-control tokens, internal databases, and external web content in a single session. Three failure modes recur across real-world MCP setups:
+MCP configurations can connect an assistant to local files, source-control tokens, databases, and remote endpoints within a single config. Selene checks three categories of MCP risk modeled across its rules and bundled offline advisories (`postmark-mcp`, `CVE-2025-6514`):
+<!-- TODO: add 2-3 source links (e.g., MCP tool poisoning write-up, CVE-2025-6514, postmark-mcp) -->
 
 1. **Tool poisoning (`MCP001`, `MCP003`)**: Malicious tool descriptions or schemas smuggle hidden instructions (in English, Hindi Devanagari, or Romanized Hinglish), invisible Unicode, or cross-tool interception directives into the model's context.
 2. **Rug pulls (`MCP002`)**: A server or tool definition silently changes after you reviewed and approved it.
@@ -31,6 +37,8 @@ node dist/cli.js scan fixtures/cursor/.cursor/mcp.json --format html --out selen
 ```
 
 Exit codes: `0` when no finding meets `--fail-on` (default: `high`), `1` when findings meet `--fail-on` (or on drift in `verify`), `2` on invalid usage, bad config input, or missing lockfile.
+
+**Risk scoring:** The `0–100` risk score is a capped additive heuristic summary, while the overall risk level equals the highest severity among all findings (`none` when there are zero findings).
 
 ## Rules (`MCP001`–`MCP008`)
 
@@ -131,9 +139,14 @@ node dist/cli.js verify .mcp.json --lock selene.lock.json --format html --out ve
 
 Self-contained HTML reports (`--format html`, zero JavaScript, strict `default-src 'none'; style-src 'unsafe-inline'` CSP, light/dark via `prefers-color-scheme`):
 
-- [Lethal Trifecta Report](docs/samples/trifecta-report.html)
-- [Hinglish Tool Poisoning Report](docs/samples/hinglish-poisoning-report.html)
-- [Clean Config Report](docs/samples/clean-report.html)
+### Lethal Trifecta Report ([download HTML](docs/samples/trifecta-report.html))
+![Lethal Trifecta Report](docs/samples/trifecta-report.png)
+
+### Hinglish Tool Poisoning Report ([download HTML](docs/samples/hinglish-poisoning-report.html))
+![Hinglish Tool Poisoning Report](docs/samples/hinglish-poisoning-report.png)
+
+### Clean Config Report ([download HTML](docs/samples/clean-report.html))
+![Clean Config Report](docs/samples/clean-report.png)
 
 ## Hindi / Hinglish Poisoning Detection
 
@@ -144,7 +157,7 @@ Tool poisoning patterns in English-only scanners are easy to evade by writing in
 Selene ships a composite GitHub Action ([action.yml](action.yml)) and example workflow ([.github/workflows/selene-scan.yml](.github/workflows/selene-scan.yml)) that uploads SARIF 2.1.0 results with `github/codeql-action/upload-sarif@v4`:
 
 ```yaml
-- uses: ./
+- uses: Mr-centurion/Selene@v0.1.0
   with:
     target: .mcp.json
     fail-on: high
@@ -154,6 +167,8 @@ Selene ships a composite GitHub Action ([action.yml](action.yml)) and example wo
   with:
     sarif_file: selene.sarif
 ```
+
+*(Note: the `Mr-centurion/Selene@v0.1.0` tag will exist once `v0.1.0` is released; inside this repository [.github/workflows/selene-scan.yml](.github/workflows/selene-scan.yml) references `uses: ./`.)*
 
 ### Action Inputs & Outputs
 
