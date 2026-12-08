@@ -189,3 +189,13 @@
 ### Known Limitations
 - **Static report layout**: Without JavaScript, there is no interactive client-side search/filter/sort toggle inside the browser; grouping is fixed by severity (`critical` down to `info`).
 - **CSP compatibility with inline styles**: `style-src 'unsafe-inline'` is required because the single-file output embeds its `<style>` block inline; external CSS hashes would make diffs brittle across edits.
+
+## 2026-12-08 — Final Stretch: Evaluation Harness, Docs, Packaging & Claims Audit
+
+### Summary of Changes
+- **`src/eval.ts` & `docs/EVAL.md` (`pnpm eval`)**: Automated precision/recall evaluator across `corpus/` (56 cases), `corpus-starter/` (46 cases), and `corpus/realistic/` (10 cases) totaling 112 cases (65 malicious, 47 benign; 68 rule-level TP, 0 FP, 0 FN). Fails with exit code 1 if any benign case triggers a finding or any malicious case misses an expected rule.
+- **`README.md`, `docs/rules/MCP001.md`–`MCP008.md`, & `docs/DEMO.md`**: Added real CLI outputs for English poisoning, Hinglish poisoning, lethal trifecta, and `pin` → edit → `verify` rug-pull detection, documented all eight rules with examples and remediation, added CI usage with `github/codeql-action/upload-sarif@v4`, and listed honest limitations and roadmap items.
+- **`package.json` (`selene-mcp`)**: Checked npm registry (`selene` was already taken at `1.1.1`; `selene-mcp` was available with `404 Not Found`), set `bin` (`selene`), `files` (`dist`, `README.md`, `LICENSE`), `keywords`, `repository` (`https://github.com/Mr-centurion/Selene.git`), and `Apache-2.0` license, then packed via `pnpm pack` and verified via `npx --yes --package=<tarball> selene` from an empty temp directory.
+
+### Claims Audit
+Every feature, output, and metric stated in `README.md` and `docs/` was checked directly against the test suite (`17` test files, `188` tests), `pnpm eval` (`112` corpus cases), and direct CLI/`npx` tarball runs. No unverified claims remain.
