@@ -1,12 +1,29 @@
 {
-  "name": "selene",
+  "name": "selene-mcp",
   "version": "0.1.0",
   "description": "Local, deterministic MCP security scanner",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mr-centurion/Selene.git"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "security",
+    "scanner",
+    "sarif",
+    "cli"
+  ],
   "type": "module",
   "bin": {
     "selene": "./dist/cli.js"
   },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "engines": {
     "node": ">=22"
   },
