@@ -1,6 +1,6 @@
 {
   "lastUpdated": "2026-12-08",
-  "note": "Small, hand-maintained advisory list for offline MCP checks; not a vulnerability database. For postmark-mcp, the entire package is flagged because it was an unofficial package published by a compromised account rather than only >=1.0.16.",
+  "note": "Small, hand-maintained advisory list for offline MCP checks; not a vulnerability database. For postmark-mcp, the entire package is flagged because the removed unofficial package (npm: phanpak) shipped a hidden BCC backdoor in >=1.0.16.",
   "officialPackages": [
     "@modelcontextprotocol/server-filesystem",
     "@modelcontextprotocol/server-github",

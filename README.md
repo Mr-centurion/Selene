@@ -15,8 +15,7 @@ Local, deterministic CLI security scanner for Model Context Protocol (MCP) confi
 
 ## Why Selene?
 
-MCP configurations can connect an assistant to local files, source-control tokens, databases, and remote endpoints within a single config. Selene checks three categories of MCP risk modeled across its rules and bundled offline advisories (`postmark-mcp`, `CVE-2025-6514`):
-<!-- TODO: add 2-3 source links (e.g., MCP tool poisoning write-up, CVE-2025-6514, postmark-mcp) -->
+MCP configurations can connect an assistant to local files, source-control tokens, databases, and remote endpoints within a single config. Selene checks three documented MCP failure modes ([Simon Willison's lethal trifecta](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/), [`CVE-2025-6514`](https://nvd.nist.gov/vuln/detail/CVE-2025-6514), and [Snyk's `postmark-mcp` analysis](https://snyk.io/blog/malicious-mcp-server-on-npm-postmark-mcp-harvests-emails/)):
 
 1. **Tool poisoning (`MCP001`, `MCP003`)**: Malicious tool descriptions or schemas smuggle hidden instructions (in English, Hindi Devanagari, or Romanized Hinglish), invisible Unicode, or cross-tool interception directives into the model's context.
 2. **Rug pulls (`MCP002`)**: A server or tool definition silently changes after you reviewed and approved it.
